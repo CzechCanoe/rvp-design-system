@@ -220,7 +220,7 @@ Features:
 | Prop | Typ | Výchozí | Popis |
 |---|---|---|---|
 | `src?` | `string` |  | Image source URL |
-| `alt?` | `string` |  | Alt text for the image (required for accessibility) |
+| `alt?` | `string` |  | Alt text for the image. Defaults to `name`, then `Avatar`; `alt=""` marks the image as decorative (e.g. a logo next to the name it stands for). |
 | `initials?` | `string` |  | Initials to display when no image is provided or image fails to load |
 | `name?` | `string` |  | Full name to generate initials from (alternative to initials prop) |
 | `size?` | `"xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl" \| "3xl"` | `md` | Size of the avatar |
@@ -520,6 +520,7 @@ SkeletonButton component for button placeholders.
 Zdroj: `src/components/Skeleton/Skeleton.tsx`
 
 SkeletonCard component for card placeholders with common layout.
+Announced as a busy status („Načítání“; override with `aria-label`).
 
 | Prop | Typ | Výchozí | Popis |
 |---|---|---|---|
@@ -822,7 +823,7 @@ centered content and footer.
 | `variant?` | `"tribuna" \| "urad" \| "embed"` | `tribuna` | Layout variant determines the surface and which slots render |
 | `header?` | `ReactNode` |  | Header area, e.g. `<Header />` followed by `<Subbar />` (hidden in embed) |
 | `banner?` | `ReactNode` |  | Full-width band between header and content, e.g. `<PageTitle variant="bar" />` (hidden in embed) |
-| `bottomBar?` | `ReactNode` |  | Phone navigation after the content, e.g. `<BottomBar />` (hidden in embed) |
+| `bottomBar?` | `ReactNode` |  | Phone navigation, the last thing on the page (after the footer), e.g. `<BottomBar />` (hidden in embed) |
 | `footer?` | `ReactNode` |  | Footer content (hidden in embed) |
 | `children` | `ReactNode` |  | Main content |
 | `maxWidth?` | `"sm" \| "md" \| "lg" \| "xl" \| "full"` | `xl` | Maximum width of the content container (exposed as `--csk-page-max-width`) |
@@ -869,6 +870,8 @@ Features:
 | `fullWidth?` | `boolean` | `false` | Whether tabs should stretch to fill container width |
 | `orientation?` | `"horizontal"` | `horizontal` | Orientation - currently only horizontal is supported |
 | `overflow?` | `"wrap" \| "scroll" \| "carousel"` | `wrap` | What happens when the tabs do not fit: `wrap` (default) wraps to more lines, `scroll` scrolls horizontally, `carousel` scrolls with an edge mask and arrows and keeps the active tab in view. |
+| `aria-label?` | `string` |  | Accessible name of the tab list (set on the `role="tablist"` element, not the wrapper). |
+| `aria-labelledby?` | `string` |  | Id of the element naming the tab list (set on the `role="tablist"` element). |
 | `previousLabel?` | `string` | `Předchozí` | Accessible label of the previous arrow (carousel only) |
 | `nextLabel?` | `string` | `Další` | Accessible label of the next arrow (carousel only) |
 

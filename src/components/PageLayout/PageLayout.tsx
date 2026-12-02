@@ -22,7 +22,7 @@ export interface PageLayoutProps extends HTMLAttributes<HTMLDivElement> {
   header?: ReactNode;
   /** Full-width band between header and content, e.g. `<PageTitle variant="bar" />` (hidden in embed) */
   banner?: ReactNode;
-  /** Phone navigation after the content, e.g. `<BottomBar />` (hidden in embed) */
+  /** Phone navigation, the last thing on the page (after the footer), e.g. `<BottomBar />` (hidden in embed) */
   bottomBar?: ReactNode;
   /** Footer content (hidden in embed) */
   footer?: ReactNode;
@@ -84,9 +84,9 @@ export function PageLayout({
         <div className="csk-page-layout__container">{children}</div>
       </main>
 
-      {!isEmbed && bottomBar}
-
       {!isEmbed && footer && <footer className="csk-page-layout__footer">{footer}</footer>}
+
+      {!isEmbed && bottomBar}
     </div>
   );
 }

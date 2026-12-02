@@ -267,6 +267,7 @@ export interface SkeletonCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 
 
 /**
  * SkeletonCard component for card placeholders with common layout.
+ * Announced as a busy status („Načítání“; override with `aria-label`).
  */
 export const SkeletonCard = forwardRef<HTMLDivElement, SkeletonCardProps>(
   (
@@ -285,7 +286,7 @@ export const SkeletonCard = forwardRef<HTMLDivElement, SkeletonCardProps>(
     const classes = ['csk-skeleton-card', className].filter(Boolean).join(' ');
 
     return (
-      <div ref={ref} className={classes} {...props}>
+      <div ref={ref} className={classes} role="status" aria-busy="true" aria-label="Načítání" {...props}>
         {hasImage && (
           <Skeleton
             variant="rectangular"
