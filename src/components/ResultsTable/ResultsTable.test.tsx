@@ -154,6 +154,13 @@ describe('ResultsTable', () => {
     expect(onFavoriteChange).toHaveBeenCalledWith(brRows[1], true);
   });
 
+  it('leaves the star out of a row that cannot be a favourite (#87)', () => {
+    const rows = [brRows[0], { ...brRows[1], canFavorite: false }];
+    render(<ResultsTable rows={rows} columns="pair" onFavoriteChange={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Oblíbený: HNILICA Lukas' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Oblíbený: REZEK Adam' })).toBeNull();
+  });
+
   it('renders the detail in one cell over all columns, linked by aria-controls', () => {
     const { container } = render(
       <ResultsTable
@@ -282,6 +289,16 @@ describe('ResultsTable', () => {
 });
 
 describe('RunDetail', () => {
+  it('shows a rank label alone when the rank is omitted, and „–“ when it is not known (#87)', () => {
+    const { container } = render(
+      <RunDetail
+        {...rezekDetail}
+        ranks={[{ rank: null, label: 've třídě' }, { label: 'DM' }]}
+      />
+    );
+    expect(container.querySelector('.csk-run-detail__ranks')?.textContent).toBe('– ve tříděDM');
+  });
+
   it('renders bib, ranks, state and both runs; the run that counts is marked', () => {
     const { container } = render(<RunDetail {...rezekDetail} />);
     expect(container.querySelector('.csk-bib-badge')).toHaveTextContent('35');

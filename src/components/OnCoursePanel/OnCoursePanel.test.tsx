@@ -130,4 +130,83 @@ describe('OnCoursePanel', () => {
     expect(chips[2]).toHaveClass('csk-penalty-chip--touch');
     expect(chips[12]).toHaveClass('csk-penalty-chip--unjudged');
   });
+
+  it('reads „time +pen = total“ with the total ticking, and does not repeat the penalty (#87)', () => {
+    const clock = createTestClock({ now: STORY_NOW });
+    const [rider] = liveRiders();
+    const { container } = render(
+      <OnCoursePanel riders={[{ ...rider, penalty: 2, total: 48.1 }]} clock={clock} />
+    );
+    const formula = container.querySelector('.csk-oncourse-rider__formula');
+    expect(formula).toHaveTextContent(/^46\.5 \+2 =$/);
+    const total = container.querySelector('.csk-oncourse-rider__time');
+    expect(total).toHaveTextContent('48.5');
+    expect(screen.queryByText('+2 tr.')).toBeNull();
+    act(() => {
+      clock.advance(1000);
+      clock.flushFrames();
+    });
+    expect(formula).toHaveTextContent(/^47\.5 \+2 =$/);
+    expect(total).toHaveTextContent('49.5');
+  });
+
+  it('shows the total alone when there is no penalty', () => {
+    const clock = createTestClock({ now: STORY_NOW });
+    const [rider] = liveRiders();
+    const { container } = render(
+      <OnCoursePanel riders={[{ ...rider, penalty: 0, total: 46.1 }]} clock={clock} />
+    );
+    expect(container.querySelector('.csk-oncourse-rider__formula')).toBeNull();
+    expect(container.querySelector('.csk-oncourse-rider__time')).toHaveTextContent('46.5');
+    expect(screen.getByText('+0 tr.')).toBeInTheDocument();
+  });
+
+  it('shows the finish as „time +pen = total“ while waiting for the result', () => {
+    const clock = createTestClock({ now: STORY_NOW });
+    const [, rezek] = liveRiders();
+    const { container } = render(<OnCoursePanel riders={[{ ...rezek, total: 92.38 }]} clock={clock} />);
+    expect(container.querySelector('.csk-oncourse-rider__formula')).toHaveTextContent(/^90\.38 \+2 =$/);
+    expect(container.querySelector('.csk-oncourse-rider__time')).toHaveTextContent('92.38');
+  });
+
+  it('shows the live rank, but not at the start (#87)', () => {
+    const clock = createTestClock({ now: STORY_NOW });
+    const [hnilica, , fabian] = liveRiders();
+    render(<OnCoursePanel riders={[{ ...hnilica, rank: 3 }, { ...fabian, rank: 9 }]} clock={clock} />);
+    expect(screen.getByTitle('Průběžné pořadí')).toHaveTextContent(/^Průběžné pořadí #3$/);
+    expect(screen.queryByText('#9')).toBeNull();
+  });
+
+  it('keys riders by riderKey, so equal bibs of two races both stay', () => {
+    const clock = createTestClock({ now: STORY_NOW });
+    const [hnilica] = liveRiders();
+    render(
+      <OnCoursePanel
+        riders={[
+          { ...hnilica, riderKey: 'K1M-41' },
+          { ...hnilica, name: 'DRUHÝ Jan', riderKey: 'C1M-41' },
+        ]}
+        clock={clock}
+      />
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('DRUHÝ Jan')).toBeInTheDocument();
+    expect(document.querySelector('[riderkey]')).toBeNull();
+  });
+
+  it('says „zastaveno“ and the age once, at the total, when a formula freezes', () => {
+    const clock = createTestClock({ now: STORY_NOW });
+    const [rider] = liveRiders();
+    const { container } = render(
+      <OnCoursePanel riders={[{ ...rider, penalty: 2, total: 48.1 }]} clock={clock} />
+    );
+    act(() => {
+      clock.advance(5000);
+      clock.flushFrames();
+    });
+    const item = container.querySelector('.csk-oncourse-rider') as HTMLElement;
+    expect(item.textContent?.match(/zastaveno/g)).toHaveLength(2); // sr text + „zastaveno před 5 s“, both at the total
+    expect(container.querySelector('.csk-oncourse-rider__formula')?.textContent).not.toMatch(/zastaveno/);
+  });
 });
+

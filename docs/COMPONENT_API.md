@@ -520,7 +520,8 @@ SkeletonButton component for button placeholders.
 Zdroj: `src/components/Skeleton/Skeleton.tsx`
 
 SkeletonCard component for card placeholders with common layout.
-Announced as a busy status („Načítání“; override with `aria-label`).
+A status named „Načítání“ (override with `aria-label`); no `aria-busy`, which would
+keep the region from being announced.
 
 | Prop | Typ | Výchozí | Popis |
 |---|---|---|---|
@@ -837,11 +838,14 @@ Zdroj: `src/components/BottomBar/BottomBar.tsx`
 Bottom navigation for phones (60 px, 44 px touch targets).
 Hidden when the container is 768 px or wider: the wrapper is a size container,
 so the bar also behaves in narrow embeds on a wide viewport.
+Items are links (sections) or, without `href`, buttons (views of one page).
 
 | Prop | Typ | Výchozí | Popis |
 |---|---|---|---|
 | `items` | `BottomBarItem[]` |  | Navigation items (4 fit comfortably at 390 px) |
 | `sticky?` | `boolean` | `false` | Stick to the bottom of the scrolling viewport |
+| `aria-label?` | `string` | `Hlavní navigace` | Accessible name of the bar (default `Hlavní navigace`; name a view switch e.g. `Zobrazení dat`). |
+| `onSelect?` | `((item: BottomBarItem, event: MouseEvent<HTMLElement, MouseEvent>) => void)` |  | An item was chosen. Buttons (items without `href`) always call it. Links call it on a plain click only (no modifier key, primary button), so opening in a new tab still works; call `event.preventDefault()` to route in the application instead of following the link. |
 
 ### Tabs
 
@@ -1160,6 +1164,7 @@ of a page with a sticky condensed header.
 | Prop | Typ | Výchozí | Popis |
 |---|---|---|---|
 | `title` | `ReactNode` |  | Event name |
+| `titleAs?` | `"span" \| "h1" \| "h2"` | `span` | Element of the name: `span` (default) or a heading, so the event page can have its `h1` in the header. The look does not change. |
 | `subtitle?` | `ReactNode` |  | Place · day · phase (hidden when condensed) |
 | `status?` | `ReactNode` |  | Status element, typically `<StatusBadge state="live" />` |
 | `dataAge?` | `ReactNode` |  | Data age element, typically `<DataAge />` ("aktualizováno před 1 s"). When `condensed`, a `DataAge` without its own `variant` renders the compact form (dot + "před 1 s", full text in `title` and for screen readers). The slot has `data-tone="on-dark"`, so the connection dot is lightened for the navy band. |
@@ -1326,6 +1331,7 @@ application puts a `Notice` with the choice above the list.
 | `days` | `ProgramDay[]` |  | Days of the programme in display order. |
 | `labels?` | `Partial<ProgramListLabels>` |  | Overrides of the Czech texts. |
 | `headingLevel?` | `2 \| 3 \| 4 \| 5 \| 6` | `3` | Heading level of the day headings (default 3). |
+| `onItemSelect?` | `((item: ProgramItem, event: MouseEvent<HTMLAnchorElement, MouseEvent>) => void)` |  | A linked item was chosen with a plain click (no modifier key, primary button), so opening in a new tab still works; call `event.preventDefault()` to route in the application. |
 
 ### OnCoursePanel
 
@@ -1367,6 +1373,8 @@ gate penalties.
 | `time?` | `RunningSpec` |  | `running`: the delivered running time (ticks through the `Clock`, freezes 3 s after receipt). Other statuses do not use it. |
 | `penalty?` | `ObservedNumber` |  | `running`: penalty seconds so far, as delivered (contract `outcome.penaltySeconds` of a running outcome), shown as „+2 tr.“ next to the split; a value not known yet reads „(·) tr.“, never „+0 tr.“. Omitted = nothing shown (the application decides whether a clean 0 is worth showing). Other statuses do not use it. |
 | `finish?` | `{ time: ObservedNumber; penalty?: ObservedNumber; }` |  | `finished-pending`: finish time and penalties, not settled yet. |
+| `total?` | `ObservedNumber` |  | Time plus penalties, as delivered (display arithmetic, never recomputed here). `running`: ticks with the receipt of `time`; `finished-pending`: stands. With a penalty above 0 the result reads „time +pen =“ (small) over the total (large), and the penalty is not repeated in the sub line; without one the total stands alone. |
+| `rank?` | `number` |  | Live rank as delivered, shown as „#3“ next to the result (not at the start). |
 | `gates?` | `GateGridGate[]` |  | Per-gate penalties; gates not passed yet are `penalty: null`. |
 | `split?` | `number` |  | Number of the last split passed (`split 2`). |
 | `toLeader?` | `number` |  | Gap to the leader in seconds, signed (− = ahead). |

@@ -6,6 +6,11 @@ import './EventHeader.css';
 export interface EventHeaderProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   /** Event name */
   title: ReactNode;
+  /**
+   * Element of the name: `span` (default) or a heading, so the event page can have its
+   * `h1` in the header. The look does not change.
+   */
+  titleAs?: 'span' | 'h1' | 'h2';
   /** Place · day · phase (hidden when condensed) */
   subtitle?: ReactNode;
   /** Status element, typically `<StatusBadge state="live" />` */
@@ -52,6 +57,7 @@ export const EventHeader = forwardRef<HTMLElement, EventHeaderProps>(
   (
     {
       title,
+      titleAs: TitleTag = 'span',
       subtitle,
       status,
       dataAge,
@@ -99,7 +105,7 @@ export const EventHeader = forwardRef<HTMLElement, EventHeaderProps>(
             {condensed && back}
             {!condensed && logo && <div className="csk-event-header__logo">{logo}</div>}
             <div className="csk-event-header__text">
-              <span className="csk-event-header__title">{title}</span>
+              <TitleTag className="csk-event-header__title">{title}</TitleTag>
               {!condensed && subtitle && <span className="csk-event-header__subtitle">{subtitle}</span>}
             </div>
             {status && (

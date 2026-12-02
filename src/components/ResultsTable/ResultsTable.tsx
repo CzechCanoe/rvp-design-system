@@ -339,11 +339,13 @@ const ResultsTableRow = memo(function ResultsTableRow({
         <td className={startlist ? 'csk-results-table__bib' : 'csk-results-table__rank'}>{rankCell}</td>
         {ctx.favorites && (
           <td className="csk-results-table__star">
-            <StarButton
-              pressed={Boolean(row.favorite)}
-              label={labels.favorite(row)}
-              onPressedChange={(next) => ctx.onFavoriteChange(row, next)}
-            />
+            {row.canFavorite !== false && (
+              <StarButton
+                pressed={Boolean(row.favorite)}
+                label={labels.favorite(row)}
+                onPressedChange={(next) => ctx.onFavoriteChange(row, next)}
+              />
+            )}
           </td>
         )}
         <th scope="row" className="csk-results-table__name">

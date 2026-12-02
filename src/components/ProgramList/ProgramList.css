@@ -127,3 +127,25 @@
   font-weight: var(--csk-font-weight-semibold);
   color: var(--csk-color-live-text);
 }
+
+/* State badges at the end of the row (the current badge before the state) */
+.csk-program-list__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--csk-space-1);
+}
+
+.csk-program-list__badges:empty {
+  display: none;
+}
+
+/* Current phase (the one the page shows): a brand stripe and a brand title; with running it keeps the live ground */
+.csk-program-list__item--current {
+  box-shadow: inset 3px 0 0 var(--csk-color-brand);
+}
+
+.csk-program-list__item--current .csk-program-list__title {
+  color: var(--csk-color-brand);
+}

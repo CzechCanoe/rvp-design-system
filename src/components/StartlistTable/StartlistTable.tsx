@@ -24,6 +24,8 @@ export interface StartlistRow {
   club?: string;
   /** Favourite star state (owned by the application). */
   favorite?: boolean;
+  /** `false`: this row cannot be a favourite; its star cell stays empty. Default `true`. */
+  canFavorite?: boolean;
   /** Start slots; position = run number. */
   starts: StartlistStart[];
 }
@@ -82,6 +84,7 @@ function toResultRow(row: StartlistRow): ResultRow {
     categoryTag: row.categoryTag,
     club: row.club,
     favorite: row.favorite,
+    canFavorite: row.canFavorite,
     runs: row.starts.map((s) => ({ time: null, start: s.time, mark: s.mark })),
     result: UNAVAILABLE,
   };
