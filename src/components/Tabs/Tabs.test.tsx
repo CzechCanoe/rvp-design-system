@@ -29,6 +29,12 @@ describe('Tabs variant="nav"', () => {
     expect(screen.getByRole('tabpanel')).toHaveTextContent('K1M panel');
   });
 
+  it('names the tab list itself, not its wrapper', () => {
+    const { container } = render(<Tabs tabs={tabs} variant="nav" aria-label="Třídy" />);
+    expect(screen.getByRole('tablist', { name: 'Třídy' })).toBeInTheDocument();
+    expect(container.firstChild).not.toHaveAttribute('aria-label');
+  });
+
   it('adds the carousel modifier class', () => {
     const { container } = render(<Tabs tabs={tabs} variant="nav" overflow="carousel" />);
     expect(container.firstChild).toHaveClass('csk-tabs--overflow-carousel');

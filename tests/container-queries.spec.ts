@@ -20,6 +20,9 @@ import { applyQuarantine } from './quarantine';
 
 applyQuarantine(test);
 
+/** „Today“ of the container-query snapshots (the month the baselines were taken in). */
+const SNAPSHOT_DATE = new Date('2026-10-15T10:00:00');
+
 // Container sizes for testing
 const containerSizes = {
   xs: 280, // Very narrow - tests minimal layout
@@ -36,6 +39,8 @@ test.describe('Container Query Breakpoints', () => {
         test(`responds to container width at ${breakpoint}px`, async ({ page }) => {
           // Set viewport slightly larger than breakpoint to allow for container
           await page.setViewportSize({ width: breakpoint + 100, height: 800 });
+          // Calendar stories place their events around „today“: a fixed date keeps the baselines stable
+          await page.clock.setFixedTime(SNAPSHOT_DATE);
 
           await page.goto(`/iframe.html?id=${component.storyId}&viewMode=story`);
           await page.waitForSelector('#storybook-root', { state: 'visible' });

@@ -60,6 +60,10 @@ export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChang
    * `carousel` scrolls with an edge mask and arrows and keeps the active tab in view.
    */
   overflow?: TabsOverflow;
+  /** Accessible name of the tab list (set on the `role="tablist"` element, not the wrapper). */
+  'aria-label'?: string;
+  /** Id of the element naming the tab list (set on the `role="tablist"` element). */
+  'aria-labelledby'?: string;
   /** Accessible label of the previous arrow (carousel only) */
   previousLabel?: string;
   /** Accessible label of the next arrow (carousel only) */
@@ -94,6 +98,8 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
       previousLabel = 'Předchozí',
       nextLabel = 'Další',
       className,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
       ...props
     },
     ref
@@ -257,6 +263,8 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
         <div className="csk-tabs__viewport">
           <div
             role="tablist"
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
             aria-orientation={orientation}
             className="csk-tabs__list"
             ref={listRef}

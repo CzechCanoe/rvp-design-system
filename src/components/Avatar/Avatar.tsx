@@ -17,7 +17,10 @@ export type AvatarColor =
 export interface AvatarProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'> {
   /** Image source URL */
   src?: string;
-  /** Alt text for the image (required for accessibility) */
+  /**
+   * Alt text for the image. Defaults to `name`, then `Avatar`; `alt=""` marks the image as
+   * decorative (e.g. a logo next to the name it stands for).
+   */
   alt?: string;
   /** Initials to display when no image is provided or image fails to load */
   initials?: string;
@@ -129,7 +132,7 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
         {hasImage && (
           <img
             src={src}
-            alt={alt || name || 'Avatar'}
+            alt={alt ?? (name || 'Avatar')}
             className="csk-avatar__image"
             onError={handleImageError}
             {...props}
@@ -143,7 +146,7 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
         )}
 
         {hasFallbackIcon && (
-          <span className="csk-avatar__icon" aria-label={alt || 'User avatar'}>
+          <span className="csk-avatar__icon" aria-label={alt ?? 'Avatar'}>
             {icon || <DefaultUserIcon />}
           </span>
         )}

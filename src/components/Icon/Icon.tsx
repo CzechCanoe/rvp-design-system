@@ -199,7 +199,7 @@ export function Icon({
       className={className}
       aria-label={ariaLabel}
       aria-hidden={!ariaLabel}
-      fill={filled ? 'currentColor' : undefined}
+      fill={filled ? 'currentColor' : 'none'}
       {...props}
     />
   );
