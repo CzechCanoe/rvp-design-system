@@ -1,5 +1,6 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import type { Clock } from '../../clock/Clock';
+import { Badge } from '../Badge';
 import { BibBadge } from '../BibBadge';
 import { GateGrid, type GateGridGate } from '../GateGrid';
 import { RunningTime } from '../RunningTime';
@@ -32,6 +33,8 @@ export interface OnCourseRiderLabels {
   split: string;
   /** Short for „penalty seconds“ after a running or finished time (default `tr.`). */
   penalty: string;
+  /** Title of the live rank badge (default `Průběžné pořadí`). */
+  rank: string;
 }
 
 export const ON_COURSE_RIDER_LABELS: OnCourseRiderLabels = {
@@ -43,6 +46,7 @@ export const ON_COURSE_RIDER_LABELS: OnCourseRiderLabels = {
   deltaTo: 'k času',
   split: 'split',
   penalty: 'tr.',
+  rank: 'Průběžné pořadí',
 };
 
 export interface OnCourseRiderProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -67,6 +71,15 @@ export interface OnCourseRiderProps extends Omit<HTMLAttributes<HTMLDivElement>,
   penalty?: ObservedNumber;
   /** `finished-pending`: finish time and penalties, not settled yet. */
   finish?: { time: ObservedNumber; penalty?: ObservedNumber };
+  /**
+   * Time plus penalties, as delivered (display arithmetic, never recomputed here).
+   * `running`: ticks with the receipt of `time`; `finished-pending`: stands. With a penalty
+   * above 0 the result reads „time +pen =“ (small) over the total (large), and the penalty is
+   * not repeated in the sub line; without one the total stands alone.
+   */
+  total?: ObservedNumber;
+  /** Live rank as delivered, shown as „#3“ next to the result (not at the start). */
+  rank?: number;
   /** Per-gate penalties; gates not passed yet are `penalty: null`. */
   gates?: GateGridGate[];
   /** Number of the last split passed (`split 2`). */
@@ -82,10 +95,15 @@ export interface OnCourseRiderProps extends Omit<HTMLAttributes<HTMLDivElement>,
   labels?: Partial<OnCourseRiderLabels>;
 }
 
+function knownValue(value: ObservedNumber | undefined): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  return value && value.state === 'known' && Number.isFinite(value.value) ? value.value : null;
+}
+
 /** „+2 tr.“; a penalty not judged yet reads „(·) tr.“, never „+0 tr.“. */
 function penaltyLabel(penalty: ObservedNumber, unit: string): ReactNode {
-  const value = typeof penalty === 'number' ? penalty : penalty && penalty.state === 'known' ? penalty.value : null;
-  if (value === null || !Number.isFinite(value)) {
+  const value = knownValue(penalty);
+  if (value === null) {
     return (
       <>
         <PenaltyText penalty={null} /> {unit}
@@ -111,6 +129,8 @@ export const OnCourseRider = forwardRef<HTMLDivElement, OnCourseRiderProps>(
       time,
       penalty,
       finish,
+      total,
+      rank,
       gates,
       split,
       toLeader,
@@ -138,19 +158,32 @@ export const OnCourseRider = forwardRef<HTMLDivElement, OnCourseRiderProps>(
     const line2 =
       status === 'at-start' ? labels.atStart : status === 'finished-pending' ? labels.finishedPending : secondary;
 
+    const totalValue = knownValue(total);
+    const shownPenalty =
+      status === 'running' ? penalty : status === 'finished-pending' ? finish?.penalty : undefined;
+    const penaltyValue = knownValue(shownPenalty);
+    // „time +pen = total“ only when a total is delivered and the penalty is above 0
+    const withTotal = totalValue !== null && (status === 'running' ? Boolean(time) : status === 'finished-pending');
+    const formula = withTotal && penaltyValue !== null && penaltyValue > 0;
+
     let timeNode: ReactNode;
+    let formulaNode: ReactNode = null;
     if (status === 'running' && time) {
-      timeNode = (
+      const running = (elapsedSeconds: number, showAge = true) => (
         <RunningTime
-          elapsedSeconds={time.elapsedSeconds}
+          elapsedSeconds={elapsedSeconds}
           receivedAt={time.receivedAt}
           staleAfterSeconds={time.staleAfterSeconds}
           clock={clock}
           ageLabel={labels.stopped}
+          showAge={showAge}
         />
       );
+      timeNode = running(withTotal ? (totalValue as number) : time.elapsedSeconds);
+      if (formula) formulaNode = <>{running(time.elapsedSeconds, false)} +{penaltyValue} =</>;
     } else if (status === 'finished-pending') {
-      timeNode = <TimeValue value={finish?.time ?? null} variant="stale" />;
+      timeNode = <TimeValue value={withTotal ? totalValue : (finish?.time ?? null)} variant="stale" />;
+      if (formula) formulaNode = <><TimeValue value={finish?.time ?? null} variant="muted" /> +{penaltyValue} =</>;
     } else {
       timeNode = (
         <TimeValue
@@ -162,10 +195,9 @@ export const OnCourseRider = forwardRef<HTMLDivElement, OnCourseRiderProps>(
     }
 
     const subs: ReactNode[] = [];
-    // Penalty so far (running) or of the finish (finished-pending), in the same shape: „+2 tr.“ / „(·) tr.“
-    const shownPenalty =
-      status === 'running' ? penalty : status === 'finished-pending' ? finish?.penalty : undefined;
-    if (shownPenalty !== undefined) {
+    // Penalty so far (running) or of the finish (finished-pending), in the same shape: „+2 tr.“ / „(·) tr.“;
+    // not repeated when the result already reads „time +pen = total“
+    if (shownPenalty !== undefined && !formula) {
       subs.push(<span key="pen">{penaltyLabel(shownPenalty, labels.penalty)}</span>);
     }
     if (status === 'running' && (split !== undefined || toLeader !== undefined)) {
@@ -216,7 +248,15 @@ export const OnCourseRider = forwardRef<HTMLDivElement, OnCourseRiderProps>(
             secondary={line2}
           />
           <div className="csk-oncourse-rider__result">
-            <span className="csk-oncourse-rider__time">{timeNode}</span>
+            {formulaNode && <span className="csk-oncourse-rider__formula">{formulaNode}</span>}
+            <span className="csk-oncourse-rider__total">
+              {rank !== undefined && status !== 'at-start' && (
+                <Badge variant="primary" size="sm" title={labels.rank}>
+                  #{rank}
+                </Badge>
+              )}
+              <span className="csk-oncourse-rider__time">{timeNode}</span>
+            </span>
           </div>
         </div>
         {subs.length > 0 && <div className="csk-oncourse-rider__subs">{subs}</div>}

@@ -128,3 +128,26 @@ export const TwoDays: Story = {
     </div>
   ),
 };
+
+/** The phase the page shows (`current`), next to a running one; a day without a heading. */
+export const CurrentItem: Story = {
+  args: {
+    days: [
+      {
+        items: [
+          { id: 'a', time: '09:15', title: 'K1 muži', subtitle: '1. jízda', state: 'official', href: '#a' },
+          { id: 'b', time: '10:30', title: 'C1 muži', subtitle: '1. jízda', state: 'provisional', href: '#b', current: true },
+          { id: 'c', time: '11:45', title: 'K1 ženy', subtitle: '1. jízda', progress: { done: 9, total: 14 }, running: true, href: '#c' },
+          { id: 'd', time: '13:00', title: 'C1 ženy', subtitle: '1. jízda', state: 'unknown', stateLabel: 'čeká', href: '#d' },
+        ],
+      },
+    ],
+  },
+  render: (args) => (
+    <div className="pl-story">
+      <div className="pl-story__body">
+        <ProgramList {...args} />
+      </div>
+    </div>
+  ),
+};

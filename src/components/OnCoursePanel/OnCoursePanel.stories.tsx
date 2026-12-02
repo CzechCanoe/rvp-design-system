@@ -222,3 +222,16 @@ export const RealClock: Story = {
   },
   render: () => <RealClockDemo />,
 };
+
+/** Result as „time +pen = total“ with the live rank (#87): the penalty is not repeated in the sub line. */
+export const TotalAndRank: Story = {
+  args: {
+    riders: liveRiders().map((r) =>
+      r.status === 'running'
+        ? { ...r, penalty: 2, total: 48.1, rank: 3 }
+        : r.status === 'finished-pending'
+          ? { ...r, total: 92.38, rank: 2 }
+          : r
+    ),
+  },
+};

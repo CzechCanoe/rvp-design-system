@@ -185,3 +185,14 @@ Rozhodnutí maintainera z 20. 10. 2026 a mezery ze suchého testu T18 (#83), pop
 - **Tokeny:** `--csk-ink-3` `#626a75` (AA i na `surface-2`), viz `TOKENS.md` „Změněno v T19“; `--csk-color-state-unknown-text` je zpět `ink-3`; nový `--csk-layout-gutter` (boční okraj `PageLayout padded` = vnitřní okraj `EventHeader`, #93).
 - **DataAge (#93):** `variant="compact"`, tvary tečky spojení (plná / napůl / dutá), zesvětlení na navy přes `data-tone="on-dark"`.
 - **Hlavička a toolbar (T19, poslední PR před vydáním):** `EventHeader` jen `min-height` (dvouřádkový název na 390 px nic neořízne ani nepřekryje), token `--csk-event-header-condensed-h` pro `scroll-padding-top` (stories `Live/*`); `TableToolbar detailToggle` (`'desktop'` výchozí, `'always'`), totéž na `ResultsPanel`; `DropdownButton variant="pill"` pro „Kategorie“ v `ResultsPanel` / `Live/*` / `Event/Detail` stories; stavový řádek `ResultsPanel` nese poznámku o průběhu bez nového propu. `StatusBadge` stav „scheduled“ se nepřidával.
+
+## 10. Doplňky 2.1 z migrace live-mini (#87)
+
+Vše zpětně kompatibilní (nové volitelné props, rozšířené typy).
+
+- **`BottomBar`:** položka bez `href` je tlačítko (přepínání pohledů jedné stránky, aktivní má `aria-current="true"`, ne `"page"`); `onSelect(item, event)` volají tlačítka vždy, odkazy jen při prostém kliknutí (nový panel funguje dál), aplikace může `event.preventDefault()` a routovat sama.
+- **`OnCourseRider`:** `total` (čas + trest, jak přišel; běží s příjmem `time`) → výsledek „čas +tr =“ (malé) nad celkem (velké), trest se pak neopakuje v podřádku; bez trestu stojí celek sám. `rank` = průběžné pořadí jako odznak „#3“ (ne na startu). `OnCourseRiderData.riderKey` = klíč seznamu, když se startovní čísla opakují (jezdci víc závodů).
+- **`ProgramList`:** `ProgramItem.current` = fáze, kterou stránka ukazuje (proužek značky, odznak „Aktuální“, `aria-current`), nezávislé na `running`; `onItemSelect(item, event)` při prostém kliknutí na odkaz; `ProgramDay.label` je volitelný (den bez nadpisu).
+- **`ResultsTable` / `StartlistTable`:** `row.canFavorite: false` nechá buňku hvězdičky v řádku prázdnou (řádek bez startovního čísla).
+- **`RunDetail`:** `RunDetailRank.rank` je volitelný; bez něj stojí jen popisek (kategorie bez pořadí), `null` dál kreslí „–“.
+- **`EventHeader`:** `titleAs` (`span` výchozí, `h1`, `h2`), aby stránka akce měla nadpis; vzhled se nemění.

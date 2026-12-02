@@ -14,8 +14,8 @@ import { knownNumber } from './values';
 import './RunDetail.css';
 
 export interface RunDetailRank {
-  /** Rank; not known renders as „–“. */
-  rank: ObservedNumber;
+  /** Rank; not known renders as „–“. Omitted: the label stands alone (a category without a rank). */
+  rank?: ObservedNumber;
   /** What the rank is in, e.g. „ve třídě“, „v U16“. */
   label: ReactNode;
   /** Gap to the leader of that ranking, shown in brackets. */
@@ -196,10 +196,15 @@ export const RunDetail = forwardRef<HTMLDivElement, RunDetailProps>(
             {ranks && ranks.length > 0 && (
               <span className="csk-run-detail__ranks">
                 {ranks.map((r, i) => {
-                  const rank = knownNumber(r.rank);
+                  const rank = r.rank === undefined ? undefined : knownNumber(r.rank);
                   return (
                     <span key={i} className="csk-run-detail__rank">
-                      <b>{rank !== null ? `${rank}.` : '–'}</b> {r.label}
+                      {rank !== undefined && (
+                        <>
+                          <b>{rank !== null ? `${rank}.` : '–'}</b>{' '}
+                        </>
+                      )}
+                      {r.label}
                       {r.diff !== undefined && (
                         <span className="csk-run-detail__rank-diff">
                           {' ('}

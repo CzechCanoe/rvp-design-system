@@ -117,6 +117,8 @@
 }
 
 .csk-event-header__title {
+  margin: 0;
+  color: inherit;
   font-family: var(--csk-font-display);
   font-weight: var(--csk-font-weight-bold);
   font-size: 21px;

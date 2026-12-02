@@ -9,7 +9,10 @@ import { OnCourseRider, type OnCourseRiderProps } from './OnCourseRider';
 import './OnCoursePanel.css';
 
 /** A rider as the application delivers it; `stale` and `clock` come from the panel. */
-export type OnCourseRiderData = Omit<OnCourseRiderProps, 'stale' | 'clock'>;
+export type OnCourseRiderData = Omit<OnCourseRiderProps, 'stale' | 'clock'> & {
+  /** Stable list key when bibs can repeat (riders of several races); defaults to `bib`. */
+  riderKey?: string;
+};
 
 export interface OnCoursePanelLabels {
   title: string;
@@ -135,8 +138,8 @@ export const OnCoursePanel = forwardRef<HTMLElement, OnCoursePanelProps>(
         ) : null}
         <div id={bodyId} className="csk-oncourse-panel__body" hidden={collapsed}>
           <ul className="csk-oncourse-panel__riders">
-            {riders.map((rider) => (
-              <li key={rider.bib} className="csk-oncourse-panel__item">
+            {riders.map(({ riderKey, ...rider }) => (
+              <li key={riderKey ?? rider.bib} className="csk-oncourse-panel__item">
                 <OnCourseRider {...rider} stale={stale} clock={clock} />
               </li>
             ))}

@@ -32,6 +32,30 @@
   line-height: var(--csk-line-height-tight);
 }
 
+/* „time +pen =“ over the total: small and muted, the total carries the row */
+.csk-oncourse-rider__formula {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--csk-space-1);
+  white-space: nowrap;
+  font-family: var(--csk-font-mono);
+  font-size: var(--csk-text-xs);
+  color: var(--csk-color-text-3);
+}
+
+.csk-oncourse-rider__formula .csk-time-value,
+.csk-oncourse-rider__formula .csk-running-time {
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Live rank badge and the time on one line */
+.csk-oncourse-rider__total {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--csk-space-2);
+}
+
 .csk-oncourse-rider__time {
   font-size: var(--csk-text-md);
   font-weight: var(--csk-font-weight-semibold);

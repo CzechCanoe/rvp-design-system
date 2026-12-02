@@ -51,3 +51,14 @@ describe('EventHeader data age', () => {
     expect(container.querySelector('.csk-event-header__age')).toHaveTextContent('start za 1 h');
   });
 });
+
+describe('EventHeader title', () => {
+  it('is a span by default and a heading with titleAs (#87)', () => {
+    const { container, rerender } = render(<EventHeader title="Jarní slalom" />);
+    expect(container.querySelector('.csk-event-header__title')?.tagName).toBe('SPAN');
+    rerender(<EventHeader title="Jarní slalom" titleAs="h1" />);
+    const title = container.querySelector('.csk-event-header__title');
+    expect(title?.tagName).toBe('H1');
+    expect(title).toHaveTextContent('Jarní slalom');
+  });
+});

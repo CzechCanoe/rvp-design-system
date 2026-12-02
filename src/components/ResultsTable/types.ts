@@ -91,6 +91,11 @@ export interface ResultRow {
   club?: string;
   /** Favourite star state (owned by the application). */
   favorite?: boolean;
+  /**
+   * `false`: this row cannot be a favourite (e.g. no start number), so its star cell stays
+   * empty while the favourites column is on. Default `true`.
+   */
+  canFavorite?: boolean;
   /** Run slots; position = run number. */
   runs: RunCell[];
   /** Result that counts (total, or better run of a pair). */

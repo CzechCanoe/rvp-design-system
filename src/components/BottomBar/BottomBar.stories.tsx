@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { BottomBar } from './BottomBar';
 import { bottomBarItems } from '../PageLayout/layoutStoryParts';
@@ -38,3 +39,23 @@ export const HiddenOnWideContainer: Story = {
   ),
   args: { items: bottomBarItems },
 };
+
+/** Views of one page (no `href`): the items are buttons and `onSelect` switches the view. */
+const VIEW_IDS = ['results', 'startlist', 'oncourse', 'schedule'];
+
+function ViewSwitchDemo() {
+  const [view, setView] = useState('results');
+  const items = bottomBarItems.map(({ icon, label }, i) => ({
+    icon,
+    label,
+    id: VIEW_IDS[i],
+    active: VIEW_IDS[i] === view,
+  }));
+  return (
+    <div style={{ maxWidth: 390 }}>
+      <BottomBar aria-label="Zobrazení dat" items={items} onSelect={(item) => item.id && setView(item.id)} />
+    </div>
+  );
+}
+
+export const ViewSwitch: Story = { render: () => <ViewSwitchDemo /> };
