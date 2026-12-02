@@ -520,7 +520,8 @@ SkeletonButton component for button placeholders.
 Zdroj: `src/components/Skeleton/Skeleton.tsx`
 
 SkeletonCard component for card placeholders with common layout.
-Announced as a busy status („Načítání“; override with `aria-label`).
+A status named „Načítání“ (override with `aria-label`); no `aria-busy`, which would
+keep the region from being announced.
 
 | Prop | Typ | Výchozí | Popis |
 |---|---|---|---|
