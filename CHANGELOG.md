@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/CzechCanoe/rvp-design-system/compare/v2.0.0...v2.1.0) (2026-12-02)
+
+
+### Features
+
+* live-mini gaps from [#87](https://github.com/CzechCanoe/rvp-design-system/issues/87) (BottomBar views, on-course total and rank, current programme item) ([#98](https://github.com/CzechCanoe/rvp-design-system/issues/98)) ([8db69d9](https://github.com/CzechCanoe/rvp-design-system/commit/8db69d95d3c32870e2641dee313fca09f064a1c7))
+
+
+### Bug Fixes
+
+* icon fill, avatar alt, tab list name, skeleton status, footer above the bottom bar ([#97](https://github.com/CzechCanoe/rvp-design-system/issues/97)) ([07cfd38](https://github.com/CzechCanoe/rvp-design-system/commit/07cfd3860126fb0095f2acfe0787c8df5bf10fc8))
+
 ## [2.0.0](https://github.com/CzechCanoe/rvp-design-system/compare/v1.2.0...v2.0.0) (2026-10-23)
 
 
