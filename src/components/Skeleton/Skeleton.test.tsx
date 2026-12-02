@@ -3,10 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { SkeletonCard } from './Skeleton';
 
 describe('SkeletonCard', () => {
-  it('is announced as a busy status', () => {
+  it('is a loading status', () => {
     render(<SkeletonCard />);
-    const status = screen.getByRole('status', { name: 'Načítání' });
-    expect(status).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status', { name: 'Načítání' })).not.toHaveAttribute('aria-busy');
   });
 
   it('takes its own label', () => {
