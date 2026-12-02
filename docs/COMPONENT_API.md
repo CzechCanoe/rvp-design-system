@@ -843,6 +843,7 @@ Items are links (sections) or, without `href`, buttons (views of one page).
 |---|---|---|---|
 | `items` | `BottomBarItem[]` |  | Navigation items (4 fit comfortably at 390 px) |
 | `sticky?` | `boolean` | `false` | Stick to the bottom of the scrolling viewport |
+| `aria-label?` | `string` | `Hlavní navigace` | Accessible name of the bar (default `Hlavní navigace`; name a view switch e.g. `Zobrazení dat`). |
 | `onSelect?` | `((item: BottomBarItem, event: MouseEvent<HTMLElement, MouseEvent>) => void)` |  | An item was chosen. Buttons (items without `href`) always call it. Links call it on a plain click only (no modifier key, primary button), so opening in a new tab still works; call `event.preventDefault()` to route in the application instead of following the link. |
 
 ### Tabs

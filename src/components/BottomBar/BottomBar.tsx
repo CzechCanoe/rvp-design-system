@@ -22,6 +22,8 @@ export interface BottomBarProps extends Omit<HTMLAttributes<HTMLElement>, 'onSel
   items: BottomBarItem[];
   /** Stick to the bottom of the scrolling viewport */
   sticky?: boolean;
+  /** Accessible name of the bar (default `Hlavní navigace`; name a view switch e.g. `Zobrazení dat`). */
+  'aria-label'?: string;
   /**
    * An item was chosen. Buttons (items without `href`) always call it. Links call it on a
    * plain click only (no modifier key, primary button), so opening in a new tab still works;

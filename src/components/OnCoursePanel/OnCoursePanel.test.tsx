@@ -173,7 +173,7 @@ describe('OnCoursePanel', () => {
     const clock = createTestClock({ now: STORY_NOW });
     const [hnilica, , fabian] = liveRiders();
     render(<OnCoursePanel riders={[{ ...hnilica, rank: 3 }, { ...fabian, rank: 9 }]} clock={clock} />);
-    expect(screen.getByTitle('Průběžné pořadí')).toHaveTextContent('#3');
+    expect(screen.getByTitle('Průběžné pořadí')).toHaveTextContent(/^Průběžné pořadí #3$/);
     expect(screen.queryByText('#9')).toBeNull();
   });
 
@@ -193,4 +193,20 @@ describe('OnCoursePanel', () => {
     expect(screen.getByText('DRUHÝ Jan')).toBeInTheDocument();
     expect(document.querySelector('[riderkey]')).toBeNull();
   });
+
+  it('says „zastaveno“ and the age once, at the total, when a formula freezes', () => {
+    const clock = createTestClock({ now: STORY_NOW });
+    const [rider] = liveRiders();
+    const { container } = render(
+      <OnCoursePanel riders={[{ ...rider, penalty: 2, total: 48.1 }]} clock={clock} />
+    );
+    act(() => {
+      clock.advance(5000);
+      clock.flushFrames();
+    });
+    const item = container.querySelector('.csk-oncourse-rider') as HTMLElement;
+    expect(item.textContent?.match(/zastaveno/g)).toHaveLength(2); // sr text + „zastaveno před 5 s“, both at the total
+    expect(container.querySelector('.csk-oncourse-rider__formula')?.textContent).not.toMatch(/zastaveno/);
+  });
 });
+

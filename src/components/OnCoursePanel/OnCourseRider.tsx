@@ -169,14 +169,16 @@ export const OnCourseRider = forwardRef<HTMLDivElement, OnCourseRiderProps>(
     let timeNode: ReactNode;
     let formulaNode: ReactNode = null;
     if (status === 'running' && time) {
-      const running = (elapsedSeconds: number, showAge = true) => (
+      // The age and the „stopped“ text belong to the large value only; the formula's time freezes silently
+      const running = (elapsedSeconds: number, main = true) => (
         <RunningTime
           elapsedSeconds={elapsedSeconds}
           receivedAt={time.receivedAt}
           staleAfterSeconds={time.staleAfterSeconds}
           clock={clock}
           ageLabel={labels.stopped}
-          showAge={showAge}
+          showAge={main}
+          staleLabel={main ? undefined : ''}
         />
       );
       timeNode = running(withTotal ? (totalValue as number) : time.elapsedSeconds);
@@ -250,9 +252,9 @@ export const OnCourseRider = forwardRef<HTMLDivElement, OnCourseRiderProps>(
           <div className="csk-oncourse-rider__result">
             {formulaNode && <span className="csk-oncourse-rider__formula">{formulaNode}</span>}
             <span className="csk-oncourse-rider__total">
-              {rank !== undefined && status !== 'at-start' && (
+              {rank != null && status !== 'at-start' && (
                 <Badge variant="primary" size="sm" title={labels.rank}>
-                  #{rank}
+                  <span className="csk-oncourse-rider__sr">{labels.rank} </span>#{rank}
                 </Badge>
               )}
               <span className="csk-oncourse-rider__time">{timeNode}</span>
