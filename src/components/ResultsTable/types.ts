@@ -39,6 +39,13 @@ export interface RunningSpec {
   receivedAt: number;
   /** Seconds after receipt after which the value freezes as stale (default 3). */
   staleAfterSeconds?: number;
+  /**
+   * Show the age („zastaveno před N s“) next to the frozen value (default true).
+   * `false` keeps the value frozen and dotted without the age text: for a value
+   * that came from a read (page load, re-read) rather than from a stream, where
+   * the time since receipt says nothing about the age of the data.
+   */
+  showAge?: boolean;
 }
 
 /**

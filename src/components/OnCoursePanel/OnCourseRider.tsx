@@ -177,7 +177,7 @@ export const OnCourseRider = forwardRef<HTMLDivElement, OnCourseRiderProps>(
           staleAfterSeconds={time.staleAfterSeconds}
           clock={clock}
           ageLabel={labels.stopped}
-          showAge={main}
+          showAge={main && time.showAge !== false}
           staleLabel={main ? undefined : ''}
         />
       );
