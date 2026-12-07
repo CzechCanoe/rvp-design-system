@@ -208,5 +208,39 @@ describe('OnCoursePanel', () => {
     expect(item.textContent?.match(/zastaveno/g)).toHaveLength(2); // sr text + „zastaveno před 5 s“, both at the total
     expect(container.querySelector('.csk-oncourse-rider__formula')?.textContent).not.toMatch(/zastaveno/);
   });
+
+  it('shows the age of a stale running time by default', () => {
+    const clock = createTestClock({ now: STORY_NOW });
+    const [rider] = liveRiders();
+    render(
+      <OnCoursePanel
+        riders={[{ ...rider, time: { elapsedSeconds: 43.5, receivedAt: STORY_NOW - 10_000 } }]}
+        clock={clock}
+      />
+    );
+    expect(screen.getByRole('timer')).toHaveTextContent('zastaveno');
+    expect(screen.getByRole('timer')).toHaveTextContent('před 10 s');
+  });
+
+  it('shows a frozen running time without an age when showAge is false (a value from a read)', () => {
+    const clock = createTestClock({ now: STORY_NOW });
+    const [rider] = liveRiders();
+    render(
+      <OnCoursePanel
+        riders={[
+          { ...rider, time: { elapsedSeconds: 43.5, receivedAt: STORY_NOW, staleAfterSeconds: 0, showAge: false } },
+        ]}
+        clock={clock}
+      />
+    );
+    act(() => {
+      clock.advance(5000);
+      clock.flushFrames();
+    });
+    const timer = screen.getByRole('timer');
+    expect(timer).toHaveTextContent('43.5');
+    expect(timer.textContent).not.toMatch(/před/); // no age text; only the screen-reader „zastaveno“ remains
+    expect(timer.textContent?.match(/zastaveno/g)).toHaveLength(1);
+  });
 });
 
