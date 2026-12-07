@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/CzechCanoe/rvp-design-system/compare/v2.1.0...v2.2.0) (2026-12-07)
+
+
+### Features
+
+* optional showAge on RunningSpec for a frozen running time without an age ([#100](https://github.com/CzechCanoe/rvp-design-system/issues/100)) ([#101](https://github.com/CzechCanoe/rvp-design-system/issues/101)) ([354e778](https://github.com/CzechCanoe/rvp-design-system/commit/354e77860a11d5406dea48fe3a053375f7b41fdc))
+
 ## [2.1.0](https://github.com/CzechCanoe/rvp-design-system/compare/v2.0.0...v2.1.0) (2026-12-02)
 
 
