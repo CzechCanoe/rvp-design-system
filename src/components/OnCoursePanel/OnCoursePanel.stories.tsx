@@ -88,6 +88,17 @@ export const Stale: Story = {
   },
 };
 
+/** A running value from a read: `staleAfterSeconds: 0` freezes it at once, `showAge: false` leaves out the age. */
+export const FrozenWithoutAge: Story = {
+  args: {
+    riders: liveRiders().map((r) =>
+      r.status === 'running' && r.time
+        ? { ...r, time: { ...r.time, staleAfterSeconds: 0, showAge: false } }
+        : r
+    ),
+  },
+};
+
 /** Six riders, stale: still all there. */
 export const StaleSixRiders: Story = {
   args: {
