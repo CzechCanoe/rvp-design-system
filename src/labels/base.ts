@@ -158,8 +158,8 @@ export const CALENDAR_LIST_LABELS: CalendarListLabels = {
 export interface WeekendCalendarLabels {
   /** Screen-reader text of the favourite star of an event. */
   watched: string;
-  /** Visible code of the section badge of an event. */
-  sections: Record<BadgeSection, string>;
+  /** Visible code of the section badge of an event; a missing section keeps its default (DV, RY, VT). */
+  sections: Partial<Record<BadgeSection, string>>;
 }
 export const WEEKEND_CALENDAR_LABELS: WeekendCalendarLabels = {
   watched: 'Sledovaný závod',

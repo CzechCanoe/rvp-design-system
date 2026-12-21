@@ -72,7 +72,7 @@ function EventRow({ event }: { event: CalendarEventRow }) {
     <li className="csk-weekend-calendar__event">
       <div className="csk-weekend-calendar__main">
         <div className="csk-weekend-calendar__heading">
-          <Badge section={event.section}>{labels.sections?.[event.section] ?? WEEKEND_CALENDAR_LABELS.sections[event.section]}</Badge>
+          <Badge section={event.section}>{labels.sections[event.section] ?? WEEKEND_CALENDAR_LABELS.sections[event.section]}</Badge>
           {event.level && <Badge variant="level">{event.level}</Badge>}
           <span className="csk-weekend-calendar__title">{title}</span>
           {event.favorite && (
