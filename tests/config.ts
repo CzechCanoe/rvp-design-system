@@ -71,6 +71,10 @@ export const specificComponents: ComponentConfig[] = [
   { name: 'PenaltyChip-GateNumbers', storyId: 'components-penaltychip--gate-numbers', tier: 'specific' },
   { name: 'GateGrid', storyId: 'components-gategrid--default', tier: 'specific' },
   { name: 'GateGrid-Unavailable', storyId: 'components-gategrid--unavailable', tier: 'specific' },
+  // #103: upstream gates carry an up arrow; texts supplied by the application (second language)
+  { name: 'GateGrid-UpstreamGates', storyId: 'components-gategrid--upstream-gates', tier: 'specific' },
+  { name: 'GateGrid-UpstreamGatesEnglish', storyId: 'components-gategrid--upstream-gates-english', tier: 'specific' },
+  { name: 'Labels-SecondLanguage', storyId: 'context-labels-in-use--second-language', tier: 'specific' },
   { name: 'BibBadge', storyId: 'components-bibbadge--default', tier: 'specific' },
   { name: 'Notice-AllTones', storyId: 'components-notice--all-tones', tier: 'specific' },
   { name: 'StatTile', storyId: 'components-stattile--with-delta', tier: 'specific' },
