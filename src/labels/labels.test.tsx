@@ -61,6 +61,7 @@ import {
   c2Boats,
   proposals,
 } from '../components/EntryTable/EntryTable.fixtures';
+import labelsDoc from './Labels.mdx?raw';
 import { seasonPoints } from '../components/SeasonSparkline/SeasonSparkline.fixtures';
 
 // ---------------------------------------------------------------------------
@@ -649,6 +650,25 @@ describe('labels: every text a component writes comes from the labels', () => {
     fireEvent.change(input, { target: { files: [png('a.png'), png('b.png')] } });
     const messages = onError.mock.calls.map((call) => String(call[0])).join(' ');
     for (const key of THROUGH_CALLBACK) expect(messages).toContain(`«${key}»`);
+  });
+
+  it('the documentation lists every group and key with its default', () => {
+    const missing: string[] = [];
+    for (const [group, keys] of Object.entries(DEFAULT_LABELS)) {
+      const start = labelsDoc.indexOf(`### \`${group}\``);
+      if (start < 0) {
+        missing.push(group);
+        continue;
+      }
+      const next = labelsDoc.indexOf('\n### ', start + 1);
+      const section = labelsDoc.slice(start, next < 0 ? undefined : next);
+      for (const [key, value] of Object.entries(keys)) {
+        const row = section.split('\n').find((line) => line.startsWith(`| \`${key}\` |`));
+        if (!row) missing.push(`${group}.${key}`);
+        else if (typeof value === 'string' && value && !row.includes(value.replace(/\|/g, '\\|'))) missing.push(`${group}.${key} default`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it('no component source writes a Czech word of its own', () => {
