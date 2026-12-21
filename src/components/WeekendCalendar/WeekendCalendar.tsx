@@ -2,6 +2,8 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { Badge, type BadgeSection } from '../Badge';
 import { DeadlineBadge, type DeadlineBadgeProps } from '../DeadlineBadge';
 import { Icon } from '../Icon';
+import { useLabels } from '../../labels/context';
+import { WEEKEND_CALENDAR_LABELS } from '../../labels/base';
 import './WeekendCalendar.css';
 
 export interface CalendarEventDocument {
@@ -56,9 +58,8 @@ export interface WeekendCalendarProps extends Omit<HTMLAttributes<HTMLOListEleme
   weekends: CalendarGroup[];
 }
 
-const SECTION_LABELS: Record<BadgeSection, string> = { dv: 'DV', ry: 'RY', vt: 'VT' };
-
 function EventRow({ event }: { event: CalendarEventRow }) {
+  const labels = useLabels('weekendCalendar', WEEKEND_CALENDAR_LABELS);
   const details = (event.details ?? []).filter(Boolean);
   const title = event.href ? (
     <a className="csk-weekend-calendar__title-link" href={event.href}>
@@ -71,13 +72,13 @@ function EventRow({ event }: { event: CalendarEventRow }) {
     <li className="csk-weekend-calendar__event">
       <div className="csk-weekend-calendar__main">
         <div className="csk-weekend-calendar__heading">
-          <Badge section={event.section}>{SECTION_LABELS[event.section]}</Badge>
+          <Badge section={event.section}>{labels.sections[event.section] ?? WEEKEND_CALENDAR_LABELS.sections[event.section]}</Badge>
           {event.level && <Badge variant="level">{event.level}</Badge>}
           <span className="csk-weekend-calendar__title">{title}</span>
           {event.favorite && (
             <span className="csk-weekend-calendar__star">
               <Icon name="star" size="sm" filled aria-hidden />
-              <span className="csk-weekend-calendar__sr">Sledovaný závod</span>
+              <span className="csk-weekend-calendar__sr">{labels.watched}</span>
             </span>
           )}
         </div>

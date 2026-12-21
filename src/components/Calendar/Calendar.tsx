@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from 'react';
 import { StatusBadge } from '../StatusBadge';
+import { useLabels } from '../../labels/context';
+import { CALENDAR_LABELS } from '../../labels/base';
 import './Calendar.css';
 
 export type CalendarView = 'month' | 'week';
@@ -194,6 +196,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     },
     ref
   ) => {
+    const labels = useLabels('calendar', CALENDAR_LABELS);
     // Internal state for uncontrolled mode
     const [internalDate, setInternalDate] = useState(() => {
       return defaultDate || controlledDate || new Date();
@@ -375,16 +378,16 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
                   type="button"
                   className="csk-calendar__nav-btn csk-calendar__nav-btn--today"
                   onClick={handleToday}
-                  aria-label="Dnes"
+                  aria-label={labels.today}
                 >
-                  Dnes
+                  {labels.today}
                 </button>
               )}
               <button
                 type="button"
                 className="csk-calendar__nav-btn"
                 onClick={handlePrevMonth}
-                aria-label="Předchozí měsíc"
+                aria-label={labels.previousMonth}
               >
                 <svg
                   width="20"
@@ -407,7 +410,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
                 type="button"
                 className="csk-calendar__nav-btn"
                 onClick={handleNextMonth}
-                aria-label="Další měsíc"
+                aria-label={labels.nextMonth}
               >
                 <svg
                   width="20"
@@ -431,7 +434,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
         )}
 
         {/* Calendar grid */}
-        <div className="csk-calendar__grid" aria-label="Kalendář">
+        <div className="csk-calendar__grid" aria-label={labels.grid}>
           {/* Day names header */}
           <div className="csk-calendar__weekdays">
             {dayNames.map((name, index) => (
@@ -473,7 +476,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
                   }}
                   aria-label={`${day.date.getDate()}. ${monthYearFormatter.format(day.date)}${
                     day.events.length > 0
-                      ? `, ${day.events.length} událost${day.events.length > 1 ? 'í' : ''}`
+                      ? `, ${labels.events(day.events.length)}`
                       : ''
                   }`}
                 >
@@ -553,9 +556,9 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
                           // Could expand to show all events or trigger a callback
                           handleDayClick(day.date);
                         }}
-                        aria-label={`${hiddenCount} dalších událostí`}
+                        aria-label={labels.moreOf(hiddenCount)}
                       >
-                        +{hiddenCount} další
+                        {labels.more(hiddenCount)}
                       </button>
                     )}
                   </div>

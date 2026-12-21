@@ -1,6 +1,8 @@
 import { forwardRef, type ReactNode, type HTMLAttributes } from 'react';
 import type { PageLayoutMaxWidth } from '../PageLayout';
 import { DataAgeVariantContext } from '../DataAge/DataAgeVariantContext';
+import { useLabels } from '../../labels/context';
+import { EVENT_HEADER_LABELS } from '../../labels/base';
 import './EventHeader.css';
 
 export interface EventHeaderProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
@@ -62,7 +64,7 @@ export const EventHeader = forwardRef<HTMLElement, EventHeaderProps>(
       status,
       dataAge,
       backHref,
-      backLabel = 'Závody',
+      backLabel: backLabelProp,
       logo,
       condensed = false,
       maxWidth,
@@ -71,6 +73,8 @@ export const EventHeader = forwardRef<HTMLElement, EventHeaderProps>(
     },
     ref
   ) => {
+    const labels = useLabels('eventHeader', EVENT_HEADER_LABELS);
+    const backLabel = backLabelProp ?? labels.back;
     const classes = [
       'csk-event-header',
       condensed && 'csk-event-header--condensed',

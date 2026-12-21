@@ -2,6 +2,8 @@ import { forwardRef, type ReactNode } from 'react';
 import { Card, type CardProps } from '../Card';
 import { StatusBadge, type StatusBadgeState } from '../StatusBadge';
 import { TableToolbar, type TableToolbarDetailToggle } from '../TableToolbar';
+import { useLabels } from '../../labels/context';
+import { RESULTS_PANEL_LABELS } from '../../labels/base';
 import './ResultsPanel.css';
 
 export interface ResultsPanelProps
@@ -49,7 +51,7 @@ export const ResultsPanel = forwardRef<HTMLDivElement, ResultsPanelProps>(
       favorites,
       detail,
       detailToggle,
-      toolbarLabel = 'Nástroje tabulky',
+      toolbarLabel: toolbarLabelProp,
       state,
       status,
       children,
@@ -60,6 +62,8 @@ export const ResultsPanel = forwardRef<HTMLDivElement, ResultsPanelProps>(
     },
     ref
   ) => {
+    const labels = useLabels('resultsPanel', RESULTS_PANEL_LABELS);
+    const toolbarLabel = toolbarLabelProp ?? labels.toolbar;
     const hasToolbar = Boolean(search || filters || favorites || detail);
     const classes = ['csk-results-panel', className].filter(Boolean).join(' ');
 

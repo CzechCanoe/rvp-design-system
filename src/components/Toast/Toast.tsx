@@ -9,6 +9,8 @@ import {
   type HTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useLabels } from '../../labels/context';
+import { TOAST_LABELS } from '../../labels/base';
 import './Toast.css';
 
 // =============================================================================
@@ -107,6 +109,7 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 // =============================================================================
 
 const ToastItem = ({ toast, onDismiss, showProgress = true, className, ...props }: ToastItemProps) => {
+  const labels = useLabels('toast', TOAST_LABELS);
   const [isExiting, setIsExiting] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -212,7 +215,7 @@ const ToastItem = ({ toast, onDismiss, showProgress = true, className, ...props 
           type="button"
           className="csk-toast__dismiss"
           onClick={handleDismiss}
-          aria-label="Zavřít oznámení"
+          aria-label={labels.dismiss}
         >
           <svg
             viewBox="0 0 24 24"
@@ -401,13 +404,14 @@ export const ToastProvider = ({
     dismissAll,
   };
 
+  const labels = useLabels('toast', TOAST_LABELS);
   const containerClasses = ['csk-toast-container', `csk-toast-container--${position}`].join(' ');
 
   return (
     <ToastContext.Provider value={contextValue}>
       {children}
       {createPortal(
-        <div className={containerClasses} role="region" aria-label="Oznámení">
+        <div className={containerClasses} role="region" aria-label={labels.region}>
           {toasts.map((toast) => (
             <ToastItem
               key={toast.id}

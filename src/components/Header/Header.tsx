@@ -8,6 +8,8 @@ import {
   type ReactNode,
   type KeyboardEvent,
 } from 'react';
+import { useLabels } from '../../labels/context';
+import { HEADER_LABELS } from '../../labels/base';
 import './Header.css';
 
 /**
@@ -129,19 +131,22 @@ export const Header = forwardRef<HTMLElement, HeaderProps>(
       variant = 'site',
       sticky = false,
       showMobileToggle = true,
-      mobileToggleLabel = 'Menu',
+      mobileToggleLabel: mobileToggleLabelProp,
       onMobileMenuChange,
       mobileMenuContent,
       maxWidth = 'full',
       appName,
       club,
       homeLink = 'https://kanoe.cz',
-      homeLinkLabel = 'Zpět na kanoe.cz',
+      homeLinkLabel: homeLinkLabelProp,
       className,
       ...props
     },
     ref
   ) => {
+    const labels = useLabels('header', HEADER_LABELS);
+    const mobileToggleLabel = mobileToggleLabelProp ?? labels.toggle;
+    const homeLinkLabel = homeLinkLabelProp ?? labels.home;
     const isSatellite = variant === 'satellite';
     const isApp = variant === 'app';
     const shouldShowMobileToggle = isSatellite ? false : showMobileToggle;
@@ -208,7 +213,7 @@ export const Header = forwardRef<HTMLElement, HeaderProps>(
       .join(' ');
 
     const navElement = navigation && (
-      <nav className="csk-header__nav" aria-label="Hlavní navigace">
+      <nav className="csk-header__nav" aria-label={labels.navigation}>
         {navigation}
       </nav>
     );
@@ -293,14 +298,14 @@ export const Header = forwardRef<HTMLElement, HeaderProps>(
               className={`csk-header__drawer ${mobileMenuOpen ? 'csk-header__drawer--open' : ''}`}
               role="dialog"
               aria-modal={mobileMenuOpen}
-              aria-label="Menu"
+              aria-label={labels.drawer}
               hidden={!mobileMenuOpen}
             >
               <div className="csk-header__drawer-content">
                 {search && <div className="csk-header__drawer-search">{search}</div>}
 
                 {(mobileMenuContent || navigation) && (
-                  <nav className="csk-header__drawer-nav" aria-label="Mobilní navigace">
+                  <nav className="csk-header__drawer-nav" aria-label={labels.mobileNavigation}>
                     {mobileMenuContent || navigation}
                   </nav>
                 )}

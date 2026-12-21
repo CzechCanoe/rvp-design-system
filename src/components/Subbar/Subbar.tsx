@@ -1,4 +1,6 @@
 import { forwardRef, type ReactNode, type HTMLAttributes } from 'react';
+import { useLabels } from '../../labels/context';
+import { SUBBAR_LABELS } from '../../labels/base';
 import './Subbar.css';
 
 export interface SubbarItem {
@@ -25,15 +27,16 @@ export interface SubbarProps extends HTMLAttributes<HTMLElement> {
  */
 export const Subbar = forwardRef<HTMLElement, SubbarProps>(
   (
-    { items, maxWidth = 'full', className, 'aria-label': ariaLabel = 'Sekce webu', ...props },
+    { items, maxWidth = 'full', className, 'aria-label': ariaLabel, ...props },
     ref
   ) => {
+    const labels = useLabels('subbar', SUBBAR_LABELS);
     const classes = ['csk-subbar', `csk-subbar--max-${maxWidth}`, className]
       .filter(Boolean)
       .join(' ');
 
     return (
-      <nav ref={ref} className={classes} aria-label={ariaLabel} {...props}>
+      <nav ref={ref} className={classes} aria-label={ariaLabel ?? labels.navigation} {...props}>
         <ul className="csk-subbar__list">
           {items.map((item) => (
             <li key={item.id ?? item.href} className="csk-subbar__item">

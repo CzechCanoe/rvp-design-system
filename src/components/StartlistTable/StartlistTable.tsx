@@ -3,6 +3,7 @@ import type { Observed } from '../../types';
 import type { Mark } from '../MarkBadge';
 import { ResultsTable, type ResultsTableLabels, type ResultsTableProps } from '../ResultsTable/ResultsTable';
 import type { ResultRow, ResultRowId } from '../ResultsTable/types';
+import { useLabels } from '../../labels/context';
 
 /** One start slot of an athlete; position in `StartlistRow.starts` = run number. */
 export interface StartlistStart {
@@ -106,7 +107,7 @@ export const StartlistTable = forwardRef<HTMLDivElement, StartlistTableProps>(
     const resultRows = useMemo(() => rows.map(toResultRow), [rows]);
     const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
     const starts = Math.max(1, ...rows.map((r) => r.starts.length));
-    const text = useMemo(() => ({ ...STARTLIST_TABLE_LABELS, ...labelsProp }), [labelsProp]);
+    const text = useLabels('startlistTable', STARTLIST_TABLE_LABELS, labelsProp);
     const tableLabels = useMemo<Partial<ResultsTableLabels>>(
       () => ({
         bib: text.bib,

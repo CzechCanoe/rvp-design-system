@@ -4,6 +4,8 @@ import { useClock } from '../../clock/useClock';
 import { TimeValue, type TimeValueAlign, type TimeValuePrecision } from '../TimeValue';
 import { DataAge } from '../DataAge';
 import { RUNNING_STALE_AFTER_SECONDS, runningDisplay } from './runningDisplay';
+import { useLabels } from '../../labels/context';
+import { RUNNING_TIME_LABELS } from '../../labels/base';
 import './RunningTime.css';
 
 export interface RunningTimeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
@@ -51,12 +53,13 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
       showAge = true,
       ageLabel = '',
       formatAge,
-      staleLabel = 'zastaveno',
+      staleLabel,
       className,
       ...props
     },
     ref
   ) => {
+    const labels = useLabels('runningTime', RUNNING_TIME_LABELS);
     const clock = useClock(clockProp);
     const [, forceRender] = useReducer((n: number) => n + 1, 0);
     const display = runningDisplay(elapsedSeconds, receivedAt, clock.now(), staleAfterSeconds, precision);
@@ -92,7 +95,7 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
           variant={stale ? 'stale' : 'running'}
           align={align}
         />
-        {stale && <span className="csk-running-time__sr">{staleLabel}</span>}
+        {stale && <span className="csk-running-time__sr">{staleLabel ?? labels.stale}</span>}
         {stale && showAge && (
           <DataAge
             className="csk-running-time__age"

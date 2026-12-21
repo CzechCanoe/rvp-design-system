@@ -1,7 +1,9 @@
 import { forwardRef, useContext, useEffect, useMemo, useState, type HTMLAttributes } from 'react';
 import type { Clock } from '../../clock/Clock';
 import { useClock } from '../../clock/useClock';
-import { formatAgeCs, msUntilNextAgeChange } from './formatAge';
+import { msUntilNextAgeChange } from './formatAge';
+import { useLabels } from '../../labels/context';
+import { DATA_AGE_LABELS } from '../../labels/base';
 import { DataAgeVariantContext, type DataAgeVariant } from './DataAgeVariantContext';
 import './DataAge.css';
 
@@ -45,12 +47,6 @@ export interface DataAgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'chi
   timeZone?: string;
 }
 
-const DEFAULT_CONNECTION_LABELS: Record<DataAgeConnection, string> = {
-  ok: 'připojeno',
-  reconnecting: 'obnovuji spojení',
-  offline: 'bez spojení',
-};
-
 /**
  * How old the shown data is, measured from its receipt on the injected clock,
  * optionally with connection liveness. Inline, one line, never a banner.
@@ -66,8 +62,8 @@ export const DataAge = forwardRef<HTMLSpanElement, DataAgeProps>(
       connection,
       label,
       connectionLabels,
-      emptyLabel = 'zatím bez dat',
-      formatAge = formatAgeCs,
+      emptyLabel,
+      formatAge,
       locale = 'cs-CZ',
       timeZone,
       className,
@@ -75,6 +71,7 @@ export const DataAge = forwardRef<HTMLSpanElement, DataAgeProps>(
     },
     ref
   ) => {
+    const labels = useLabels('dataAge', DATA_AGE_LABELS);
     const clock = useClock(clockProp);
     const contextVariant = useContext(DataAgeVariantContext);
     const variant = variantProp ?? contextVariant ?? 'default';
@@ -106,17 +103,20 @@ export const DataAge = forwardRef<HTMLSpanElement, DataAgeProps>(
     let value: string;
     let dateTime: string | undefined;
     if (!hasData) {
-      value = emptyLabel;
+      value = emptyLabel ?? labels.empty;
     } else {
       const at = receivedAt as number;
       dateTime = new Date(at).toISOString();
-      prefix = label ?? (mode === 'absolute' ? 'stav ze' : 'aktualizováno');
-      value = mode === 'absolute' ? timeFormat.format(at) : formatAge(Math.max(0, clock.now() - at) / 1000);
+      prefix = label ?? (mode === 'absolute' ? labels.stateAt : labels.updated);
+      value =
+        mode === 'absolute'
+          ? timeFormat.format(at)
+          : (formatAge ?? labels.age)(Math.max(0, clock.now() - at) / 1000);
     }
     const text = prefix ? `${prefix} ${value}` : value;
 
     const connectionText = connection
-      ? (connectionLabels?.[connection] ?? DEFAULT_CONNECTION_LABELS[connection])
+      ? (connectionLabels?.[connection] ?? labels[connection])
       : undefined;
 
     const classNames = [

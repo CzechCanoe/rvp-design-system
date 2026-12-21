@@ -7,6 +7,8 @@ import {
   type TimeValueFormat,
   type TimeValuePrecision,
 } from './formatTime';
+import { useLabels } from '../../labels/context';
+import { TIME_VALUE_LABELS } from '../../labels/base';
 import './TimeValue.css';
 
 export type { TimeValueFormat, TimeValuePrecision } from './formatTime';
@@ -54,12 +56,14 @@ export const TimeValue = forwardRef<HTMLSpanElement, TimeValueProps>(
       variant = 'default',
       align,
       sign = false,
-      unknownLabel = 'neznámo',
+      unknownLabel: unknownLabelProp,
       className,
       ...props
     },
     ref
   ) => {
+    const labels = useLabels('timeValue', TIME_VALUE_LABELS);
+    const unknownLabel = unknownLabelProp ?? labels.unknown;
     const { state, seconds } = resolveTime(value);
     const decimal = align === 'decimal';
     const precision: TimeValuePrecision = precisionProp ?? (format === 'clock' ? 1 : 2);

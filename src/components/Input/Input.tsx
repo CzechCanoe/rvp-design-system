@@ -1,4 +1,6 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useLabels } from '../../labels/context';
+import { INPUT_LABELS } from '../../labels/base';
 import './Input.css';
 
 export type InputType = 'text' | 'password' | 'email' | 'search' | 'number' | 'tel' | 'url';
@@ -59,6 +61,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     },
     ref
   ) => {
+    const labels = useLabels('input', INPUT_LABELS);
     // Generate unique ID if not provided
     const inputId = id || `csk-input-${Math.random().toString(36).slice(2, 9)}`;
     const helperId = `${inputId}-helper`;
@@ -138,7 +141,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               type="button"
               className="csk-input-clear"
               onClick={handleClear}
-              aria-label="Clear input"
+              aria-label={labels.clear}
               tabIndex={-1}
             >
               <svg

@@ -1,5 +1,6 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { Badge, type BadgeVariant } from '../Badge';
+import { useLabels } from '../../labels/context';
 import './DeadlineBadge.css';
 
 export type DeadlineKind = 'open' | 'closing' | 'closed' | 'late';
@@ -38,7 +39,8 @@ const VARIANTS: Record<DeadlineKind, BadgeVariant> = {
  */
 export const DeadlineBadge = forwardRef<HTMLSpanElement, DeadlineBadgeProps>(
   ({ kind, date, label, className, ...props }, ref) => {
-    const text = label ?? DEADLINE_LABELS[kind];
+    const labels = useLabels('deadlineBadge', DEADLINE_LABELS);
+    const text = label ?? labels[kind];
     const inline = kind === 'late' && label === undefined && date !== undefined;
     return (
       <span

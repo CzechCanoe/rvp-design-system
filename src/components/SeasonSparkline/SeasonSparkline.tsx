@@ -1,4 +1,5 @@
 import { forwardRef, useId, type HTMLAttributes, type ReactNode } from 'react';
+import { useLabels } from '../../labels/context';
 import './SeasonSparkline.css';
 
 export interface SeasonSparklinePoint {
@@ -17,12 +18,15 @@ export interface SeasonSparklineLabels {
   description: (points: SeasonSparklinePoint[], pointTexts: string[]) => string;
   /** Appended to a provisional point in the text alternative */
   provisional: string;
+  /** Plain-text title of the SVG when `accessibleTitle` is not given (added after 2.2.0, hence optional; default "Umístění v sezóně") */
+  title?: string;
 }
 
-export const SEASON_SPARKLINE_LABELS: SeasonSparklineLabels = {
+export const SEASON_SPARKLINE_LABELS: Required<SeasonSparklineLabels> = {
   point: (point) => `${point.place}.`,
   description: (points, texts) => `Umístění v ${points.length} závodech sezóny: ${texts.join(', ')}`,
   provisional: 'předběžně',
+  title: 'Umístění v sezóně',
 };
 
 export interface SeasonSparklineProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
@@ -30,7 +34,7 @@ export interface SeasonSparklineProps extends Omit<HTMLAttributes<HTMLDivElement
   points: SeasonSparklinePoint[];
   /** Visible title above the chart (also names the SVG) */
   title?: ReactNode;
-  /** Plain-text title for the SVG `<title>`; defaults to "Umístění v sezóně" */
+  /** Plain-text title for the SVG `<title>`; defaults to `labels.title` ("Umístění v sezóně") */
   accessibleTitle?: string;
   /** Right of the title, e.g. "umístění v K1 muži" */
   meta?: ReactNode;
@@ -59,7 +63,7 @@ export const SeasonSparkline = forwardRef<HTMLDivElement, SeasonSparklineProps>(
     {
       points,
       title,
-      accessibleTitle = 'Umístění v sezóně',
+      accessibleTitle: accessibleTitleProp,
       meta,
       note,
       worstPlace,
@@ -70,7 +74,8 @@ export const SeasonSparkline = forwardRef<HTMLDivElement, SeasonSparklineProps>(
     ref
   ) => {
     const uid = useId();
-    const l = { ...SEASON_SPARKLINE_LABELS, ...labels };
+    const l = useLabels('seasonSparkline', SEASON_SPARKLINE_LABELS, labels);
+    const accessibleTitle = accessibleTitleProp ?? l.title ?? SEASON_SPARKLINE_LABELS.title;
     const worst = Math.max(worstPlace ?? 0, ...points.map((p) => p.place), 2);
     const n = points.length;
 

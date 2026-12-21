@@ -1,6 +1,7 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { Badge } from '../Badge';
 import { Button } from '../Button';
+import { useLabels } from '../../labels/context';
 import './ProposalList.css';
 
 /** An entry proposed by an athlete, waiting for the club to confirm. */
@@ -50,8 +51,8 @@ export interface ProposalListProps extends Omit<HTMLAttributes<HTMLElement>, 'ti
  */
 export const ProposalList = forwardRef<HTMLElement, ProposalListProps>(
   ({ proposals, labels: labelsProp, onConfirm, onReject, className, ...props }, ref) => {
+    const text = useLabels('proposalList', PROPOSAL_LIST_LABELS, labelsProp);
     if (proposals.length === 0) return null;
-    const text = { ...PROPOSAL_LIST_LABELS, ...labelsProp };
     return (
       <section
         ref={ref}

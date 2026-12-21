@@ -1,4 +1,6 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useLabels } from '../../labels/context';
+import { BREADCRUMBS_LABELS } from '../../labels/base';
 import './Breadcrumbs.css';
 
 export interface BreadcrumbItem {
@@ -60,6 +62,7 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(
       </a>
     );
 
+    const labels = useLabels('breadcrumbs', BREADCRUMBS_LABELS);
     const linkRenderer = renderLink || defaultRenderLink;
 
     // Collapse items if needed
@@ -81,7 +84,7 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(
     const classes = ['csk-breadcrumbs', className].filter(Boolean).join(' ');
 
     return (
-      <nav ref={ref} className={classes} aria-label="Drobečková navigace" {...props}>
+      <nav ref={ref} className={classes} aria-label={labels.navigation} {...props}>
         <ol className="csk-breadcrumbs__list">
           {displayItems.map((item, index) => {
             const isLast = index === displayItems.length - 1;

@@ -1,4 +1,6 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useLabels } from '../../labels/context';
+import { TIMELINE_LABELS } from '../../labels/base';
 import './Timeline.css';
 
 // ============================================================================
@@ -220,13 +222,14 @@ export const Timeline = forwardRef<HTMLDivElement, TimelineProps>(
       showConnector = true,
       reverse = false,
       alternate = false,
-      ariaLabel = 'Časová osa',
+      ariaLabel,
       onItemClick,
       className,
       ...props
     },
     ref
   ) => {
+    const labels = useLabels('timeline', TIMELINE_LABELS);
     const displayItems = reverse ? [...items].reverse() : items;
 
     const classes = [
@@ -240,7 +243,7 @@ export const Timeline = forwardRef<HTMLDivElement, TimelineProps>(
       .join(' ');
 
     return (
-      <div ref={ref} className={classes} role="list" aria-label={ariaLabel} {...props}>
+      <div ref={ref} className={classes} role="list" aria-label={ariaLabel ?? labels.list} {...props}>
         {displayItems.map((item, index) => (
           <TimelineItemComponent
             key={item.id}

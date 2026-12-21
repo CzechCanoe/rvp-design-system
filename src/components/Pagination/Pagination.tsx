@@ -1,4 +1,6 @@
 import { forwardRef, type HTMLAttributes, type ReactNode, useMemo, useCallback } from 'react';
+import { useLabels } from '../../labels/context';
+import { PAGINATION_LABELS, type PaginationLabels } from '../../labels/base';
 import './Pagination.css';
 
 // ============================================================================
@@ -39,6 +41,11 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onCh
   disabled?: boolean;
   /** Accessible label for the navigation */
   ariaLabel?: string;
+  /**
+   * Accessible names of the buttons and the navigation (`firstPage`, `previousPage`, `nextPage`, `lastPage`,
+   * `navigation`, `page`). Beats the provider's `pagination` group; `labels` above are the visible icons.
+   */
+  ariaLabels?: Partial<PaginationLabels>;
 }
 
 // ============================================================================
@@ -169,7 +176,8 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
       showPrevNext = true,
       labels = {},
       disabled = false,
-      ariaLabel = 'Navigace stránkování',
+      ariaLabel: ariaLabelProp,
+      ariaLabels,
       className,
       ...props
     },
@@ -180,8 +188,11 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
       previous = <ChevronLeftIcon />,
       next = <ChevronRightIcon />,
       last = <ChevronsRightIcon />,
-      page: pageLabel = (p: number) => `Stránka ${p}`,
+      page: pageLabelProp,
     } = labels;
+    const texts = useLabels('pagination', PAGINATION_LABELS, ariaLabels);
+    const ariaLabel = ariaLabelProp ?? texts.navigation;
+    const pageLabel = pageLabelProp ?? texts.page;
 
     const paginationRange = usePaginationRange(currentPage, totalPages, siblingCount, boundaryCount);
 
@@ -216,7 +227,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--prev"
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={disabled || isFirstPage}
-            aria-label="Předchozí stránka"
+            aria-label={texts.previousPage}
           >
             {previous}
           </button>
@@ -228,7 +239,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--next"
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={disabled || isLastPage}
-            aria-label="Další stránka"
+            aria-label={texts.nextPage}
           >
             {next}
           </button>
@@ -245,7 +256,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--prev"
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={disabled || isFirstPage}
-            aria-label="Předchozí stránka"
+            aria-label={texts.previousPage}
           >
             {previous}
           </button>
@@ -289,7 +300,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--next"
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={disabled || isLastPage}
-            aria-label="Další stránka"
+            aria-label={texts.nextPage}
           >
             {next}
           </button>
@@ -306,7 +317,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--first"
             onClick={() => handlePageChange(1)}
             disabled={disabled || isFirstPage}
-            aria-label="První stránka"
+            aria-label={texts.firstPage}
           >
             {first}
           </button>
@@ -317,7 +328,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--prev"
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={disabled || isFirstPage}
-            aria-label="Předchozí stránka"
+            aria-label={texts.previousPage}
           >
             {previous}
           </button>
@@ -363,7 +374,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--next"
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={disabled || isLastPage}
-            aria-label="Další stránka"
+            aria-label={texts.nextPage}
           >
             {next}
           </button>
@@ -374,7 +385,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--last"
             onClick={() => handlePageChange(totalPages)}
             disabled={disabled || isLastPage}
-            aria-label="Poslední stránka"
+            aria-label={texts.lastPage}
           >
             {last}
           </button>

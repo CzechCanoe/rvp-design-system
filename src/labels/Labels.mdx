@@ -1,0 +1,542 @@
+{/* Labels.mdx */}
+import { Meta } from '@storybook/blocks';
+
+<Meta title="Context/Labels" />
+
+# Labels – texty dodává aplikace
+
+Každý text, který komponenta píše sama (viditelný text i přístupné jméno: `aria-label`, `title`, `alt`),
+jde přes jeden mechanismus. Výchozí jsou původní slova (česká, u několika starších komponent anglická),
+takže aplikace, která nic nedodá, vykreslí přesně totéž co verze 2.2.0.
+
+```tsx
+import { LabelsProvider } from '@czechcanoe/rvp-design-system';
+
+// Jednou, mimo komponentu (nebo v useMemo): nový objekt při každém renderu překreslí vše pod providerem.
+const labels = {
+  dataAge: { updated: 'updated', age: (s: number) => `${s} s ago` },
+  resultsTable: { athlete: 'Athlete', club: 'Club', runLabels: ['Run 1', 'Run 2'] },
+  penaltyChip: {
+    describe: ({ gate, penalty, upstream }) =>
+      `Gate ${gate}: ${penalty === null ? 'not judged' : `${penalty} s`}${upstream ? ', upstream' : ''}`,
+  },
+};
+
+<LabelsProvider labels={labels}><App /></LabelsProvider>
+```
+
+## Pravidla
+
+- Skupina = komponenta (nebo komponenty, které sdílejí text), klíč = jeden text. Dodává se jen to, co se mění;
+  zbytek zůstane výchozí. Vnořený provider přepisuje klíč po klíči.
+- Pořadí: **prop komponenty** (`labels`, `ariaLabel`, `backLabel`, `emptyMessage`, …) před **providerem** před **výchozím textem**.
+- Text s číslem (`dataAge.age`, `searchInput.results`, `calendar.events`, …) je **funkce**: aplikace použije vlastní
+  pravidla pro množné číslo. Hotový řetězec stačí tam, kde číslo není (`dataAge.updated`).
+- `useLabels(skupina, výchozí, přepis?)` je stejný mechanismus pro komponenty aplikace, které chtějí stejné pořadí.
+- `Pagination`: `pagination.firstPage` … `lastPage` jsou přístupná jména tlačítek (prop `ariaLabels`); vlastní prop `labels` komponenty jsou viditelné ikony, ne tato jména.
+- Typ `Labels` popisuje všechny skupiny, `LabelsOverride` to, co aplikace dodává; `DEFAULT_LABELS` jsou výchozí texty.
+- Test `src/labels/labels.test.tsx` vykreslí každou komponentu s nastavenými všemi klíči a selže, když ve
+  výstupu zbude výchozí slovo, nebo když klíč přibude bez vykreslujícího případu. Zdrojový test hlídá, že žádná
+  komponenta nepíše české slovo přímo.
+
+## Šipka u brány proti proudu
+
+`PenaltyChip` / `GateGrid` značí bránu proti proudu malou šipkou nahoru (`↑`) před číslem, bez kurzívy a podtržení;
+značka nezávisí na barvě. Přístupné jméno říká „proti proudu“ přes `penaltyChip.describe` (příznak `upstream`).
+
+## Klíče
+
+### `dataAge`
+
+Komponenty: `DataAge`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `updated` | `aktualizováno` |  |
+| `stateAt` | `stav ze` |  |
+| `empty` | `zatím bez dat` |  |
+| `ok` | `připojeno` |  |
+| `reconnecting` | `obnovuji spojení` |  |
+| `offline` | `bez spojení` |  |
+| `age` | (funkce) | `před 3 s` |
+
+### `runningTime`
+
+Komponenty: `RunningTime`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `stale` | `zastaveno` |  |
+
+### `eventHeader`
+
+Komponenty: `EventHeader`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `back` | `Závody` |  |
+
+### `timeline`
+
+Komponenty: `Timeline`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `list` | `Časová osa` |  |
+
+### `pagination`
+
+Komponenty: `Pagination`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `navigation` | `Navigace stránkování` |  |
+| `firstPage` | `První stránka` |  |
+| `previousPage` | `Předchozí stránka` |  |
+| `nextPage` | `Další stránka` |  |
+| `lastPage` | `Poslední stránka` |  |
+| `page` | (funkce) | `Stránka 3` |
+
+### `modal`
+
+Komponenty: `Modal`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `close` | `Zavřít dialog` |  |
+
+### `toast`
+
+Komponenty: `ToastProvider`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `dismiss` | `Zavřít oznámení` |  |
+| `region` | `Oznámení` |  |
+
+### `skeleton`
+
+Komponenty: `SkeletonCard`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `loading` | `Načítání` |  |
+
+### `searchInput`
+
+Komponenty: `SearchInput`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `clear` | `Vymazat hledání` |  |
+| `noResults` | `Žádné výsledky` |  |
+| `results` | (funkce) | `3 výsledky` |
+
+### `calendar`
+
+Komponenty: `Calendar`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `today` | `Dnes` |  |
+| `previousMonth` | `Předchozí měsíc` |  |
+| `nextMonth` | `Další měsíc` |  |
+| `grid` | `Kalendář` |  |
+| `events` | (funkce) | `2 událostí` |
+| `moreOf` | (funkce) | `3 dalších událostí` |
+| `more` | (funkce) | `+3 další` |
+
+### `calendarCards`
+
+Komponenty: `CalendarCards`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `empty` | `Žádné nadcházející události` |  |
+| `eventCount` | (funkce) | `3 akce` |
+| `noEvents` | `žádné akce` |  |
+| `noEventsBody` | `Žádné naplánované akce` |  |
+| `more` | (funkce) | `+3 dalších` |
+
+### `calendarList`
+
+Komponenty: `CalendarList`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `empty` | `Žádné nadcházející události` |  |
+| `viewAll` | `Zobrazit vše` |  |
+| `more` | (funkce) | `+3 dalších událostí` |
+
+### `weekendCalendar`
+
+Komponenty: `WeekendCalendar`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `watched` | `Sledovaný závod` |  |
+| `sections` | `{'dv':'DV','ry':'RY','vt':'VT'}` | (objekt, klíč = kód) |
+
+### `dropzone`
+
+Komponenty: `Dropzone`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `dropOne` | `Přetáhněte soubor nebo klikněte pro výběr` |  |
+| `dropMany` | `Přetáhněte soubory nebo klikněte pro výběr` |  |
+| `formats` | (funkce) | `Podporované formáty: image/png` |
+| `maxSize` | (funkce) | `Max velikost: 1 MB` |
+| `unsupportedType` | (funkce) | `Typ souboru "soubor.txt" není podporován` |
+| `tooLarge` | (funkce) | `Soubor "soubor.png" je příliš velký (max 1 MB)` |
+| `tooMany` | (funkce) | `Maximální počet souborů je 3` |
+| `remove` | (funkce) | `Odebrat soubor.png` |
+
+### `table`
+
+Komponenty: `Table`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `selectAll` | `Select all rows` |  |
+| `selectRow` | (funkce) | `Select row 3` |
+| `loading` | `Loading` |  |
+| `empty` | `Žádná data` |  |
+
+### `breadcrumbs`
+
+Komponenty: `Breadcrumbs`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `navigation` | `Drobečková navigace` |  |
+
+### `cskLogo`
+
+Komponenty: `CSKLogo`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `alt` | `ČSK - Český svaz kanoistů` |  |
+
+### `bottomBar`
+
+Komponenty: `BottomBar`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `navigation` | `Hlavní navigace` |  |
+
+### `subbar`
+
+Komponenty: `Subbar`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `navigation` | `Sekce webu` |  |
+
+### `header`
+
+Komponenty: `Header`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `home` | `Zpět na kanoe.cz` |  |
+| `toggle` | `Menu` |  |
+| `drawer` | `Menu` |  |
+| `navigation` | `Hlavní navigace` |  |
+| `mobileNavigation` | `Mobilní navigace` |  |
+
+### `tabs`
+
+Komponenty: `Tabs`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `previous` | `Předchozí` |  |
+| `next` | `Další` |  |
+
+### `filterPills`
+
+Komponenty: `FilterPills`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `search` | `Hledání` |  |
+| `clearAll` | `Zrušit vše` |  |
+| `clearSearch` | (funkce) | `Zrušit hledání "Račice"` |
+| `clearFilter` | (funkce) | `Zrušit filtr Praha` |
+
+### `resultsPanel`
+
+Komponenty: `ResultsPanel`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `toolbar` | `Nástroje tabulky` |  |
+
+### `timeValue`
+
+Komponenty: `TimeValue`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `unknown` | `neznámo` |  |
+
+### `progress`
+
+Komponenty: `Progress`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `bar` | `Průběh` |  |
+| `steps` | `Kroky procesu` |  |
+| `step` | (funkce) | `Krok 2: Krok` |
+| `stepCompleted` | (funkce) | `Krok 2: Krok (dokončeno)` |
+| `stepCurrent` | (funkce) | `Krok 2: Krok (aktuální)` |
+
+### `wizard`
+
+Komponenty: `Wizard`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `navigation` | `Progress` |  |
+
+### `input`
+
+Komponenty: `Input`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `clear` | `Clear input` |  |
+
+### `avatar`
+
+Komponenty: `Avatar`, `AvatarGroup`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `image` | `Avatar` |  |
+| `group` | `Avatar group` |  |
+
+### `dropdown`
+
+Komponenty: `Dropdown`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `menu` | `Menu` |  |
+
+### `gateGrid`
+
+Komponenty: `GateGrid`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `group` | `Penalizace na brankách` |  |
+| `unavailable` | `bez konfigurace tratě` |  |
+
+### `penaltyChip`
+
+Komponenty: `PenaltyChip`, `GateGrid`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `describe` | (funkce) | `Branka 3: 2 s, proti proudu` |
+
+### `statusBadge`
+
+Komponenty: `StatusBadge`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `official` | `Oficiální` |  |
+| `provisional` | `Předběžné` |  |
+| `review` | `V revizi` |  |
+| `unknown` | `Neznámo` |  |
+| `live` | `Live` |  |
+| `stale` | `Zastaveno` |  |
+
+### `markBadge`
+
+Komponenty: `MarkBadge`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `DNS` | `Nestartoval` |  |
+| `DNS-A` | `Nestartoval, omluven` |  |
+| `DNS-B` | `Nestartoval, neomluven` |  |
+| `DNF` | `Nedokončil` |  |
+| `DSQ` | `Diskvalifikován` |  |
+| `DSQ-R` | `Diskvalifikován v jízdě` |  |
+| `DQB` | `Diskvalifikován za nesportovní chování` |  |
+| `CAP` | `Převrhl se` |  |
+| `RAL` | `Zařazen na poslední místo` |  |
+| `NR` | `Bez výsledku` |  |
+
+### `deadlineBadge`
+
+Komponenty: `DeadlineBadge`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `open` | `Přihlášky otevřeny` |  |
+| `closing` | `Uzávěrka` |  |
+| `closed` | `Přihlášky uzavřeny` |  |
+| `late` | `Dohlášky do` |  |
+
+### `resultsTable`
+
+Komponenty: `ResultsTable`, `RankValue`, `PenaltyText`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `rank` | `#` |  |
+| `bib` | `St. č.` |  |
+| `athlete` | `Závodník` |  |
+| `club` | `Oddíl` |  |
+| `runs` | `Jízdy` |  |
+| `runLabels` | `1. jízda`, `2. jízda` | (pole, pořadí = číslo jízdy) |
+| `singleRun` | `Čas · tr.` |  |
+| `result` | `Výsledek` |  |
+| `diff` | `Ztráta` |  |
+| `start` | `Start` |  |
+| `detailColumn` | `Detail` |  |
+| `favoriteColumn` | `Oblíbení` |  |
+| `onCourse` | `na trati` |  |
+| `waiting` | `čeká` |  |
+| `nonRanked` | `mimo pořadí` |  |
+| `noRank` | `bez pořadí` |  |
+| `notJudged` | `neposouzeno` |  |
+| `overall` | (funkce) | `4. celk.` |
+| `toggle` | (funkce) | `Detail: Jméno` |
+| `favorite` | (funkce) | `Oblíbený: Jméno` |
+| `empty` | `Žádné výsledky` |  |
+
+### `runDetail`
+
+Komponenty: `RunDetail`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `bib` | `St. č.` |  |
+| `time` | `Čas` |  |
+| `penalty` | `Tr.` |  |
+| `total` | `Celkem` |  |
+| `counts` | `počítá se` |  |
+| `notJudged` | `neposouzeno` |  |
+| `empty` | `Detail není k dispozici` |  |
+| `loading` | `Načítám detail` |  |
+
+### `startlistTable`
+
+Komponenty: `StartlistTable`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `bib` | `St. č.` |  |
+| `athlete` | `Závodník` |  |
+| `club` | `Oddíl` |  |
+| `start` | (funkce) | `Start 1. / 2.` |
+| `favoriteColumn` | `Oblíbení` |  |
+| `favorite` | (funkce) | `Oblíbený: Jméno` |
+| `empty` | `Startovní listina zatím není k dispozici` |  |
+
+### `onCoursePanel`
+
+Komponenty: `OnCoursePanel`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `title` | `Na trati` |  |
+| `collapse` | `Sbalit panel Na trati` |  |
+| `expand` | `Rozbalit panel Na trati` |  |
+| `leader` | `vede` |  |
+
+### `onCourseRider`
+
+Komponenty: `OnCourseRider`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `atStart` | `na startu` |  |
+| `finishedPending` | `v cíli · čeká na výsledek` |  |
+| `toLeader` | `na vedení` |  |
+| `stopped` | `zastaveno` |  |
+| `target` | `k překonání` |  |
+| `deltaTo` | `k času` |  |
+| `split` | `split` |  |
+| `penalty` | `tr.` |  |
+| `rank` | `Průběžné pořadí` |  |
+
+### `programList`
+
+Komponenty: `ProgramList`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `live` | `Live` |  |
+| `progress` | (funkce) | `9 z 14 v cíli` |
+| `list` | `Program` |  |
+| `current` | `Aktuální` |  |
+
+### `proposalList`
+
+Komponenty: `ProposalList`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `title` | `Návrhy od závodníků` |  |
+| `hint` | `dospělí členové si přihlášku navrhli sami, oddíl potvrzuje` |  |
+| `count` | (funkce) | `3 čekají` |
+| `confirm` | `Potvrdit` |  |
+| `reject` | `Odmítnout` |  |
+| `confirmOf` | (funkce) | `Potvrdit návrh: Jméno` |
+| `rejectOf` | (funkce) | `Odmítnout návrh: Jméno` |
+
+### `entryTable`
+
+Komponenty: `EntryTable`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `athlete` | `Závodník` |  |
+| `crew` | `Posádka` |  |
+| `year` | `Roč.` |  |
+| `category` | `Věková kat.` |  |
+| `rankingClass` | `VT` |  |
+| `fee` | `Startovné` |  |
+| `actions` | `Akce` |  |
+| `removeAthlete` | `odebrat` |  |
+| `removeBoat` | `odebrat loď` |  |
+| `replaceMember` | `vyměnit člena` |  |
+| `categoryOf` | (funkce) | `Věková kategorie: Jméno` |
+| `removeAthleteOf` | (funkce) | `Odebrat závodníka: Jméno` |
+| `removeBoatOf` | (funkce) | `Odebrat loď: Jméno` |
+| `replaceMemberOf` | (funkce) | `Vyměnit člena lodi: Jméno` |
+| `warnPrefix` | `Upozornění: ` |  |
+| `errorPrefix` | `Chyba: ` |  |
+| `empty` | `Zatím žádná přihlášená loď` |  |
+
+### `seasonSparkline`
+
+Komponenty: `SeasonSparkline`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `point` | (funkce) | `3.` |
+| `description` | (funkce) | `Umístění v 2 závodech sezóny: 3., 2.` |
+| `provisional` | `předběžně` |  |
+| `title` | `Umístění v sezóně` |  |
+
+### `rivalsList`
+
+Komponenty: `RivalsList`
+
+| Klíč | Výchozí text | Příklad / podoba |
+| --- | --- | --- |
+| `unit` | `b.` |  |
+| `ahead` | `před vámi o` |  |
+| `behind` | `za vámi o` |  |
+

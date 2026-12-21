@@ -1,4 +1,6 @@
 import { forwardRef, type ReactNode, type HTMLAttributes, type MouseEvent } from 'react';
+import { useLabels } from '../../labels/context';
+import { BOTTOM_BAR_LABELS } from '../../labels/base';
 import './BottomBar.css';
 
 export interface BottomBarItem {
@@ -43,14 +45,15 @@ function isPlainClick(e: MouseEvent): boolean {
  * Items are links (sections) or, without `href`, buttons (views of one page).
  */
 export const BottomBar = forwardRef<HTMLElement, BottomBarProps>(
-  ({ items, sticky = false, onSelect, className, 'aria-label': ariaLabel = 'Hlavní navigace', ...props }, ref) => {
+  ({ items, sticky = false, onSelect, className, 'aria-label': ariaLabel, ...props }, ref) => {
+    const labels = useLabels('bottomBar', BOTTOM_BAR_LABELS);
     const classes = ['csk-bottom-bar', sticky && 'csk-bottom-bar--sticky', className]
       .filter(Boolean)
       .join(' ');
 
     return (
       <div className={`csk-bottom-bar-wrap${sticky ? ' csk-bottom-bar-wrap--sticky' : ''}`}>
-        <nav ref={ref} className={classes} aria-label={ariaLabel} {...props}>
+        <nav ref={ref} className={classes} aria-label={ariaLabel ?? labels.navigation} {...props}>
           {items.map((item) => {
             const content = (
               <>

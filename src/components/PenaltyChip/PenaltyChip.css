@@ -44,8 +44,14 @@
   border-style: dotted;
 }
 
+/* Upstream gate: a small up arrow before the number. Shape, not colour, so it reads on grey, amber and red;
+   no italics, no underline. The arrow is decoration: the accessible name says "upstream" (labels.penaltyChip). */
 .csk-penalty-chip--upstream {
-  font-style: italic;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  padding-inline: 3px 4px;
+}
+
+.csk-penalty-chip--upstream::before {
+  content: '\2191';
+  margin-right: 1px;
+  font-weight: var(--csk-font-weight-semibold);
 }

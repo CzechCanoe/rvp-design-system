@@ -10,6 +10,8 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useLabels } from '../../labels/context';
+import { DROPDOWN_LABELS } from '../../labels/base';
 import './Dropdown.css';
 
 export type DropdownPosition =
@@ -91,11 +93,13 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
       maxHeight = 300,
       disabled = false,
       className,
-      'aria-label': ariaLabel = 'Menu',
+      'aria-label': ariaLabelProp,
       ...props
     },
     ref
   ) => {
+    const labels = useLabels('dropdown', DROPDOWN_LABELS);
+    const ariaLabel = ariaLabelProp ?? labels.menu;
     const [internalOpen, setInternalOpen] = useState(false);
     const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
     const [focusedIndex, setFocusedIndex] = useState(-1);

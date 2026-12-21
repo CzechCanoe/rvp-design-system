@@ -10,9 +10,9 @@ const meta = {
       description: {
         component:
           'Penalty of one gate, a run\'s penalty sum or a team total. 0 clean (grey), 2 touch (amber), 50 miss (red), ' +
-          'null = not judged (dotted frame, never 0). `upstream` is italic and underlined.\n\n' +
+          'null = not judged (dotted frame, never 0). `upstream` adds a small up arrow before the number (no italics, no underline; shape, not colour).\n\n' +
           '**With `gate`** (GateGrid, on-course panel, run detail) the chip shows the **gate number** and the colour ' +
-          'carries the penalty; the penalty is in `title` (hover) and `aria-label` („Branka 3: 2 s“). ' +
+          'carries the penalty; the penalty is in `title` (hover) and `aria-label` („Branka 3: 2 s“; „Branka 3: 2 s, proti proudu“ for an upstream gate; the words come from `labels.penaltyChip.describe`). ' +
           '**Without `gate`** (penalty sum after a run time, team totals) the chip shows the value.',
       },
     },

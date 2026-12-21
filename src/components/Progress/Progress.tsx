@@ -1,4 +1,6 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useLabels } from '../../labels/context';
+import { PROGRESS_LABELS } from '../../labels/base';
 import './Progress.css';
 
 // ============================================================================
@@ -94,12 +96,14 @@ const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(
       striped = false,
       animated = false,
       indeterminate = false,
-      ariaLabel = 'Průběh',
+      ariaLabel: ariaLabelProp,
       className,
       ...props
     },
     ref
   ) => {
+    const labels = useLabels('progress', PROGRESS_LABELS);
+    const ariaLabel = ariaLabelProp ?? labels.bar;
     // Clamp value between 0 and max
     const clampedValue = Math.min(Math.max(0, value), max);
     const percentage = (clampedValue / max) * 100;
@@ -160,12 +164,14 @@ const ProgressSteps = forwardRef<HTMLDivElement, ProgressStepsProps>(
       orientation = 'horizontal',
       clickable = false,
       onStepClick,
-      ariaLabel = 'Kroky procesu',
+      ariaLabel: ariaLabelProp,
       className,
       ...props
     },
     ref
   ) => {
+    const labels = useLabels('progress', PROGRESS_LABELS);
+    const ariaLabel = ariaLabelProp ?? labels.steps;
     const handleStepClick = (index: number) => {
       if (clickable && index < currentStep && onStepClick) {
         onStepClick(index);
@@ -232,10 +238,10 @@ const ProgressSteps = forwardRef<HTMLDivElement, ProgressStepsProps>(
                   aria-current={isCurrent ? 'step' : undefined}
                   aria-label={
                     isCompleted
-                      ? `Krok ${index + 1}: ${step.label || ''} (dokončeno)`
+                      ? labels.stepCompleted(index + 1, step.label || '')
                       : isCurrent
-                        ? `Krok ${index + 1}: ${step.label || ''} (aktuální)`
-                        : `Krok ${index + 1}: ${step.label || ''}`
+                        ? labels.stepCurrent(index + 1, step.label || '')
+                        : labels.step(index + 1, step.label || '')
                   }
                 >
                   {isCompleted ? (

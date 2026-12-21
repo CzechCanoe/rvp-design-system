@@ -1,4 +1,4 @@
-import { forwardRef, useMemo, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import type { Clock } from '../../clock/Clock';
 import { Badge } from '../Badge';
 import { BibBadge } from '../BibBadge';
@@ -11,6 +11,7 @@ import { TimeValue } from '../TimeValue';
 import { PenaltyText } from './cells';
 import type { ObservedNumber, ResultsTableDensity, RunningSpec } from './types';
 import { knownNumber } from './values';
+import { useLabels } from '../../labels/context';
 import './RunDetail.css';
 
 export interface RunDetailRank {
@@ -180,7 +181,7 @@ export const RunDetail = forwardRef<HTMLDivElement, RunDetailProps>(
     { bib, ranks, state, runs, actions, loading = false, density, clock, labels: labelsProp, className, ...props },
     ref
   ) => {
-    const labels = useMemo(() => ({ ...RUN_DETAIL_LABELS, ...labelsProp }), [labelsProp]);
+    const labels = useLabels('runDetail', RUN_DETAIL_LABELS, labelsProp);
     const classes = ['csk-run-detail', density && `csk-run-detail--${density}`, className].filter(Boolean).join(' ');
 
     return (

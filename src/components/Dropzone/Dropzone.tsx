@@ -8,6 +8,8 @@ import {
   type DragEvent,
   type ChangeEvent,
 } from 'react';
+import { useLabels } from '../../labels/context';
+import { DROPZONE_LABELS } from '../../labels/base';
 import './Dropzone.css';
 
 export type DropzoneSize = 'sm' | 'md' | 'lg';
@@ -206,6 +208,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(
     },
     ref
   ) => {
+    const labels = useLabels('dropzone', DROPZONE_LABELS);
     const [isDragOver, setIsDragOver] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -229,18 +232,18 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(
           });
 
           if (!isAccepted) {
-            return `Typ souboru "${file.name}" není podporován`;
+            return labels.unsupportedType(file.name);
           }
         }
 
         // Check file size
         if (maxSize && file.size > maxSize) {
-          return `Soubor "${file.name}" je příliš velký (max ${formatFileSize(maxSize)})`;
+          return labels.tooLarge(file.name, formatFileSize(maxSize));
         }
 
         return null;
       },
-      [accept, maxSize]
+      [accept, maxSize, labels]
     );
 
     // Process files
@@ -253,7 +256,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(
 
         // Check max files
         if (maxFiles && files.length + filesToProcess.length > maxFiles) {
-          const error = `Maximální počet souborů je ${maxFiles}`;
+          const error = labels.tooMany(maxFiles);
           errors.push(error);
           onError?.(error);
           return;
@@ -287,7 +290,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(
           onFilesChange?.(updatedFiles);
         }
       },
-      [files, maxFiles, multiple, validateFile, showPreviews, onFilesChange, onError]
+      [files, maxFiles, multiple, validateFile, showPreviews, onFilesChange, onError, labels]
     );
 
     // Handle drag events
@@ -387,10 +390,10 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(
     // Default label text
     const labelText =
       label ||
-      (multiple ? 'Přetáhněte soubory nebo klikněte pro výběr' : 'Přetáhněte soubor nebo klikněte pro výběr');
+      (multiple ? labels.dropMany : labels.dropOne);
 
     // Default hint text
-    const hintText = hint || (accept ? `Podporované formáty: ${accept}` : undefined);
+    const hintText = hint || (accept ? labels.formats(accept) : undefined);
 
     const classes = [
       'csk-dropzone',
@@ -439,7 +442,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(
               <div className="csk-dropzone__label">{labelText}</div>
               {hintText && <div className="csk-dropzone__hint">{hintText}</div>}
               {maxSize && (
-                <div className="csk-dropzone__hint">Max velikost: {formatFileSize(maxSize)}</div>
+                <div className="csk-dropzone__hint">{labels.maxSize(formatFileSize(maxSize))}</div>
               )}
             </>
           )}
@@ -503,7 +506,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(
                     e.stopPropagation();
                     handleRemove(file);
                   }}
-                  aria-label={`Odebrat ${file.file.name}`}
+                  aria-label={labels.remove(file.file.name)}
                 >
                   <RemoveIcon />
                 </button>

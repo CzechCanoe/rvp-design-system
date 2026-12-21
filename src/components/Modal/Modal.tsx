@@ -8,6 +8,8 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useLabels } from '../../labels/context';
+import { MODAL_LABELS } from '../../labels/base';
 import './Modal.css';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
@@ -80,6 +82,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     },
     ref
   ) => {
+    const labels = useLabels('modal', MODAL_LABELS);
     const internalRef = useRef<HTMLDivElement>(null);
     const previousActiveElement = useRef<HTMLElement | null>(null);
     const titleId = useRef(`modal-title-${Math.random().toString(36).slice(2, 9)}`);
@@ -225,7 +228,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
                   type="button"
                   className="csk-modal__close"
                   onClick={onClose}
-                  aria-label="Zavřít dialog"
+                  aria-label={labels.close}
                 >
                   <svg
                     className="csk-modal__close-icon"

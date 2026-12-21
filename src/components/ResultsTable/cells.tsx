@@ -6,6 +6,8 @@ import { RunningTime } from '../RunningTime';
 import { TimeValue } from '../TimeValue';
 import type { ObservedNumber, Podium, RunCell } from './types';
 import { knownNumber } from './values';
+import { RESULTS_TABLE_LABELS } from './labels';
+import { useLabels } from '../../labels/context';
 import './cells.css';
 
 /*
@@ -56,7 +58,9 @@ export interface RankValueProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'c
 
 /** Rank in the display face; no rank (`not-yet` / `unavailable`) renders as a muted „·“. */
 export const RankValue = forwardRef<HTMLSpanElement, RankValueProps>(
-  ({ rank, podium, sub, noRankLabel = 'bez pořadí', className, ...props }, ref) => {
+  ({ rank, podium, sub, noRankLabel: noRankLabelProp, className, ...props }, ref) => {
+    const labels = useLabels('resultsTable', RESULTS_TABLE_LABELS);
+    const noRankLabel = noRankLabelProp ?? labels.noRank;
     const value = knownNumber(rank);
     const classes = [
       'csk-rank-value',
@@ -131,7 +135,9 @@ export interface PenaltyTextProps {
 }
 
 /** Compact penalty after a stacked time: „(2)“; not judged „(·)“, never „(0)“. */
-export function PenaltyText({ penalty, notJudgedLabel = 'neposouzeno' }: PenaltyTextProps) {
+export function PenaltyText({ penalty, notJudgedLabel: notJudgedLabelProp }: PenaltyTextProps) {
+  const labels = useLabels('resultsTable', RESULTS_TABLE_LABELS);
+  const notJudgedLabel = notJudgedLabelProp ?? labels.notJudged;
   if (penalty === undefined) return null;
   const value = knownNumber(penalty);
   if (value === null) {

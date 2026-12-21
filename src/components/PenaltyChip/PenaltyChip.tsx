@@ -1,4 +1,6 @@
 import { forwardRef, type HTMLAttributes } from 'react';
+import { useLabels } from '../../labels/context';
+import { PENALTY_CHIP_LABELS } from '../../labels/base';
 import './PenaltyChip.css';
 
 export type PenaltyChipSize = 'sm' | 'md';
@@ -14,7 +16,7 @@ export interface PenaltyChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 
    * shows the penalty value.
    */
   gate?: number;
-  /** Gate negotiated upstream (italic + underline) */
+  /** Gate negotiated upstream: a small up arrow before the number; the accessible name says so (`labels.penaltyChip.describe`) */
   upstream?: boolean;
   size?: PenaltyChipSize;
 }
@@ -23,12 +25,6 @@ export function penaltyTone(penalty: number | null): 'unjudged' | 'clean' | 'tou
   if (penalty === null) return 'unjudged';
   if (penalty === 0) return 'clean';
   return penalty >= 50 ? 'miss' : 'touch';
-}
-
-/** Czech description of a penalty: „Branka 3: 2 s, proti proudu“, „Penalizace: neposouzeno“. */
-function penaltyLabel(penalty: number | null, gate?: number, upstream = false): string {
-  const what = penalty === null ? 'neposouzeno' : `${penalty} s`;
-  return `${gate !== undefined ? `Branka ${gate}` : 'Penalizace'}: ${what}${upstream ? ', proti proudu' : ''}`;
 }
 
 /**
@@ -41,6 +37,7 @@ function penaltyLabel(penalty: number | null, gate?: number, upstream = false): 
  */
 export const PenaltyChip = forwardRef<HTMLSpanElement, PenaltyChipProps>(
   ({ penalty, gate, upstream = false, size = 'md', className, title, ...props }, ref) => {
+    const labels = useLabels('penaltyChip', PENALTY_CHIP_LABELS);
     const tone = penaltyTone(penalty);
     const classes = [
       'csk-penalty-chip',
@@ -52,7 +49,7 @@ export const PenaltyChip = forwardRef<HTMLSpanElement, PenaltyChipProps>(
     ]
       .filter(Boolean)
       .join(' ');
-    const label = penaltyLabel(penalty, gate, upstream);
+    const label = labels.describe({ gate, penalty, upstream });
     const text = gate !== undefined ? gate : penalty === null ? '·' : penalty;
     return (
       <span ref={ref} role="img" aria-label={label} title={title ?? label} className={classes} {...props}>

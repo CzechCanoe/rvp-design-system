@@ -6,6 +6,7 @@ import { StatusBadge } from '../StatusBadge';
 import { TimeValue } from '../TimeValue';
 import type { ObservedNumber } from '../ResultsTable';
 import { OnCourseRider, type OnCourseRiderProps } from './OnCourseRider';
+import { useLabels } from '../../labels/context';
 import './OnCoursePanel.css';
 
 /** A rider as the application delivers it; `stale` and `clock` come from the panel. */
@@ -79,8 +80,8 @@ export const OnCoursePanel = forwardRef<HTMLElement, OnCoursePanelProps>(
     ref
   ) => {
     const bodyId = useId();
+    const labels = useLabels('onCoursePanel', ON_COURSE_PANEL_LABELS, labelsProp);
     if (riders.length === 0) return null;
-    const labels = { ...ON_COURSE_PANEL_LABELS, ...labelsProp };
     const classes = [
       'csk-oncourse-panel',
       stale && 'csk-oncourse-panel--stale',
