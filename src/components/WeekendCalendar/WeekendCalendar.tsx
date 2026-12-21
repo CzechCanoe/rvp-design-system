@@ -58,8 +58,6 @@ export interface WeekendCalendarProps extends Omit<HTMLAttributes<HTMLOListEleme
   weekends: CalendarGroup[];
 }
 
-const SECTION_LABELS: Record<BadgeSection, string> = { dv: 'DV', ry: 'RY', vt: 'VT' };
-
 function EventRow({ event }: { event: CalendarEventRow }) {
   const labels = useLabels('weekendCalendar', WEEKEND_CALENDAR_LABELS);
   const details = (event.details ?? []).filter(Boolean);
@@ -74,7 +72,7 @@ function EventRow({ event }: { event: CalendarEventRow }) {
     <li className="csk-weekend-calendar__event">
       <div className="csk-weekend-calendar__main">
         <div className="csk-weekend-calendar__heading">
-          <Badge section={event.section}>{SECTION_LABELS[event.section]}</Badge>
+          <Badge section={event.section}>{labels.sections?.[event.section] ?? WEEKEND_CALENDAR_LABELS.sections[event.section]}</Badge>
           {event.level && <Badge variant="level">{event.level}</Badge>}
           <span className="csk-weekend-calendar__title">{title}</span>
           {event.favorite && (

@@ -18,11 +18,11 @@ export interface SeasonSparklineLabels {
   description: (points: SeasonSparklinePoint[], pointTexts: string[]) => string;
   /** Appended to a provisional point in the text alternative */
   provisional: string;
-  /** Plain-text title of the SVG when `accessibleTitle` is not given */
-  title: string;
+  /** Plain-text title of the SVG when `accessibleTitle` is not given (added after 2.2.0, hence optional; default "Umístění v sezóně") */
+  title?: string;
 }
 
-export const SEASON_SPARKLINE_LABELS: SeasonSparklineLabels = {
+export const SEASON_SPARKLINE_LABELS: Required<SeasonSparklineLabels> = {
   point: (point) => `${point.place}.`,
   description: (points, texts) => `Umístění v ${points.length} závodech sezóny: ${texts.join(', ')}`,
   provisional: 'předběžně',
@@ -75,7 +75,7 @@ export const SeasonSparkline = forwardRef<HTMLDivElement, SeasonSparklineProps>(
   ) => {
     const uid = useId();
     const l = useLabels('seasonSparkline', SEASON_SPARKLINE_LABELS, labels);
-    const accessibleTitle = accessibleTitleProp ?? l.title;
+    const accessibleTitle = accessibleTitleProp ?? l.title ?? SEASON_SPARKLINE_LABELS.title;
     const worst = Math.max(worstPlace ?? 0, ...points.map((p) => p.place), 2);
     const n = points.length;
 

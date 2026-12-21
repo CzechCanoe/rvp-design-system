@@ -93,10 +93,10 @@ export const english: LabelsOverride = {
   },
   pagination: {
     navigation: 'Pagination',
-    first: 'First page',
-    previous: 'Previous page',
-    next: 'Next page',
-    last: 'Last page',
+    firstPage: 'First page',
+    previousPage: 'Previous page',
+    nextPage: 'Next page',
+    lastPage: 'Last page',
     page: (p) => `Page ${p}`,
   },
 };

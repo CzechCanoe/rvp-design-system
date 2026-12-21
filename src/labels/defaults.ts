@@ -1,6 +1,7 @@
 /**
  * All label groups with their default texts: the table behind `LabelsProvider`.
- * The group names are the keys of the `labels` object (documented in docs/LABELS.md).
+ * The group names are the keys of the `labels` object; the table of all keys and defaults is the Storybook page
+ * Context/Labels (`src/labels/Labels.mdx`).
  */
 import { PROPOSAL_LIST_LABELS } from '../components/ProposalList/ProposalList';
 import { STARTLIST_TABLE_LABELS } from '../components/StartlistTable/StartlistTable';

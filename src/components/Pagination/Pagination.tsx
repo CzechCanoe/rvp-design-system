@@ -1,6 +1,6 @@
 import { forwardRef, type HTMLAttributes, type ReactNode, useMemo, useCallback } from 'react';
 import { useLabels } from '../../labels/context';
-import { PAGINATION_LABELS } from '../../labels/base';
+import { PAGINATION_LABELS, type PaginationLabels } from '../../labels/base';
 import './Pagination.css';
 
 // ============================================================================
@@ -41,6 +41,11 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onCh
   disabled?: boolean;
   /** Accessible label for the navigation */
   ariaLabel?: string;
+  /**
+   * Accessible names of the buttons and the navigation (`firstPage`, `previousPage`, `nextPage`, `lastPage`,
+   * `navigation`, `page`). Beats the provider's `pagination` group; `labels` above are the visible icons.
+   */
+  ariaLabels?: Partial<PaginationLabels>;
 }
 
 // ============================================================================
@@ -172,6 +177,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
       labels = {},
       disabled = false,
       ariaLabel: ariaLabelProp,
+      ariaLabels,
       className,
       ...props
     },
@@ -184,7 +190,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
       last = <ChevronsRightIcon />,
       page: pageLabelProp,
     } = labels;
-    const texts = useLabels('pagination', PAGINATION_LABELS);
+    const texts = useLabels('pagination', PAGINATION_LABELS, ariaLabels);
     const ariaLabel = ariaLabelProp ?? texts.navigation;
     const pageLabel = pageLabelProp ?? texts.page;
 
@@ -221,7 +227,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--prev"
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={disabled || isFirstPage}
-            aria-label={texts.previous}
+            aria-label={texts.previousPage}
           >
             {previous}
           </button>
@@ -233,7 +239,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--next"
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={disabled || isLastPage}
-            aria-label={texts.next}
+            aria-label={texts.nextPage}
           >
             {next}
           </button>
@@ -250,7 +256,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--prev"
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={disabled || isFirstPage}
-            aria-label={texts.previous}
+            aria-label={texts.previousPage}
           >
             {previous}
           </button>
@@ -294,7 +300,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--next"
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={disabled || isLastPage}
-            aria-label={texts.next}
+            aria-label={texts.nextPage}
           >
             {next}
           </button>
@@ -311,7 +317,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--first"
             onClick={() => handlePageChange(1)}
             disabled={disabled || isFirstPage}
-            aria-label={texts.first}
+            aria-label={texts.firstPage}
           >
             {first}
           </button>
@@ -322,7 +328,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--prev"
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={disabled || isFirstPage}
-            aria-label={texts.previous}
+            aria-label={texts.previousPage}
           >
             {previous}
           </button>
@@ -368,7 +374,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--next"
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={disabled || isLastPage}
-            aria-label={texts.next}
+            aria-label={texts.nextPage}
           >
             {next}
           </button>
@@ -379,7 +385,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             className="csk-pagination__button csk-pagination__button--last"
             onClick={() => handlePageChange(totalPages)}
             disabled={disabled || isLastPage}
-            aria-label={texts.last}
+            aria-label={texts.lastPage}
           >
             {last}
           </button>

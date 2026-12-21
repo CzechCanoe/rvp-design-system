@@ -83,6 +83,33 @@ function sourceFiles(dir) {
     .map((f) => join(componentsDir, dir, f));
 }
 
+// Props whose default is the text of a labels key (the component writes `props.x ?? labels.group.key`),
+// so the table cannot read it from a destructuring default. `Component.prop` -> labels key.
+const LABEL_DEFAULTS = {
+  'Dropdown.aria-label': 'dropdown.menu',
+  'Pagination.ariaLabel': 'pagination.navigation',
+  'Progress.ariaLabel': 'progress.bar (bar), progress.steps (steps)',
+  'Timeline.ariaLabel': 'timeline.list',
+  'CalendarList.emptyMessage': 'calendarList.empty',
+  'CalendarCards.emptyMessage': 'calendarCards.empty',
+  'Header.mobileToggleLabel': 'header.toggle',
+  'Header.homeLinkLabel': 'header.home',
+  'BottomBar.aria-label': 'bottomBar.navigation',
+  'Subbar.aria-label': 'subbar.navigation',
+  'Tabs.previousLabel': 'tabs.previous',
+  'Tabs.nextLabel': 'tabs.next',
+  'FilterPills.searchLabel': 'filterPills.search',
+  'FilterPills.clearAllLabel': 'filterPills.clearAll',
+  'TimeValue.unknownLabel': 'timeValue.unknown',
+  'RunningTime.staleLabel': 'runningTime.stale',
+  'DataAge.emptyLabel': 'dataAge.empty',
+  'EventHeader.backLabel': 'eventHeader.back',
+  'ResultsPanel.toolbarLabel': 'resultsPanel.toolbar',
+  'PenaltyText.notJudgedLabel': 'resultsTable.notJudged',
+  'RankValue.noRankLabel': 'resultsTable.noRank',
+  'SeasonSparkline.accessibleTitle': 'seasonSparkline.title',
+};
+
 const toc = [];
 const body = [];
 let total = 0;
@@ -108,7 +135,12 @@ for (const [title, names] of groups) {
         lines.push('| Prop | Typ | Výchozí | Popis |', '|---|---|---|---|');
         for (const p of props) {
           const name = p.name + (p.required ? '' : '?');
-          const def = p.defaultValue ? code(p.defaultValue.value) : '';
+          const labelKey = LABEL_DEFAULTS[`${d.displayName}.${p.name}`];
+          const def = p.defaultValue
+            ? code(p.defaultValue.value)
+            : labelKey
+              ? `labels: ${code(labelKey)}`
+              : '';
           lines.push(`| \`${name}\` | ${code(typeText(p.type))} | ${def} | ${esc(p.description)} |`);
         }
         lines.push('');

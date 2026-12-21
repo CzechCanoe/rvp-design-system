@@ -6,6 +6,7 @@
  * This file imports no component, so components can import it without a cycle.
  * The aggregate of all groups is `DEFAULT_LABELS` (`./defaults`).
  */
+import type { BadgeSection } from '../components/Badge';
 import { formatAgeCs } from '../components/DataAge/formatAge';
 
 export interface DataAgeLabels {
@@ -53,19 +54,20 @@ export const TIMELINE_LABELS: TimelineLabels = { list: 'Časová osa' };
 export interface PaginationLabels {
   /** Accessible name of the navigation. */
   navigation: string;
-  first: string;
-  previous: string;
-  next: string;
-  last: string;
+  /** Accessible names of the four buttons (the component's own `labels` prop is the visible icon, not these). */
+  firstPage: string;
+  previousPage: string;
+  nextPage: string;
+  lastPage: string;
   /** Accessible name of a page button. */
   page: (page: number) => string;
 }
 export const PAGINATION_LABELS: PaginationLabels = {
   navigation: 'Navigace stránkování',
-  first: 'První stránka',
-  previous: 'Předchozí stránka',
-  next: 'Další stránka',
-  last: 'Poslední stránka',
+  firstPage: 'První stránka',
+  previousPage: 'Předchozí stránka',
+  nextPage: 'Další stránka',
+  lastPage: 'Poslední stránka',
   page: (p) => `Stránka ${p}`,
 };
 
@@ -156,8 +158,13 @@ export const CALENDAR_LIST_LABELS: CalendarListLabels = {
 export interface WeekendCalendarLabels {
   /** Screen-reader text of the favourite star of an event. */
   watched: string;
+  /** Visible code of the section badge of an event. */
+  sections: Record<BadgeSection, string>;
 }
-export const WEEKEND_CALENDAR_LABELS: WeekendCalendarLabels = { watched: 'Sledovaný závod' };
+export const WEEKEND_CALENDAR_LABELS: WeekendCalendarLabels = {
+  watched: 'Sledovaný závod',
+  sections: { dv: 'DV', ry: 'RY', vt: 'VT' },
+};
 
 export interface DropzoneLabels {
   dropOne: string;

@@ -33,6 +33,7 @@ const labels = {
 - Text s číslem (`dataAge.age`, `searchInput.results`, `calendar.events`, …) je **funkce**: aplikace použije vlastní
   pravidla pro množné číslo. Hotový řetězec stačí tam, kde číslo není (`dataAge.updated`).
 - `useLabels(skupina, výchozí, přepis?)` je stejný mechanismus pro komponenty aplikace, které chtějí stejné pořadí.
+- `Pagination`: `pagination.firstPage` … `lastPage` jsou přístupná jména tlačítek (prop `ariaLabels`); vlastní prop `labels` komponenty jsou viditelné ikony, ne tato jména.
 - Typ `Labels` popisuje všechny skupiny, `LabelsOverride` to, co aplikace dodává; `DEFAULT_LABELS` jsou výchozí texty.
 - Test `src/labels/labels.test.tsx` vykreslí každou komponentu s nastavenými všemi klíči a selže, když ve
   výstupu zbude výchozí slovo, nebo když klíč přibude bez vykreslujícího případu. Zdrojový test hlídá, že žádná
@@ -90,10 +91,10 @@ Komponenty: `Pagination`
 | Klíč | Výchozí text | Příklad / podoba |
 | --- | --- | --- |
 | `navigation` | `Navigace stránkování` |  |
-| `first` | `První stránka` |  |
-| `previous` | `Předchozí stránka` |  |
-| `next` | `Další stránka` |  |
-| `last` | `Poslední stránka` |  |
+| `firstPage` | `První stránka` |  |
+| `previousPage` | `Předchozí stránka` |  |
+| `nextPage` | `Další stránka` |  |
+| `lastPage` | `Poslední stránka` |  |
 | `page` | (funkce) | `Stránka 3` |
 
 ### `modal`
@@ -174,6 +175,7 @@ Komponenty: `WeekendCalendar`
 | Klíč | Výchozí text | Příklad / podoba |
 | --- | --- | --- |
 | `watched` | `Sledovaný závod` |  |
+| `sections` | `{'dv':'DV','ry':'RY','vt':'VT'}` | (objekt, klíč = kód) |
 
 ### `dropzone`
 

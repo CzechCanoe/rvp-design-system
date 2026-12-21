@@ -60,6 +60,6 @@ export interface Labels {
   programList: ProgramListLabels;
   proposalList: ProposalListLabels;
   entryTable: EntryTableLabels;
-  seasonSparkline: SeasonSparklineLabels;
+  seasonSparkline: Required<SeasonSparklineLabels>;
   rivalsList: RivalsListLabels;
 }
