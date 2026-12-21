@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/CzechCanoe/rvp-design-system/compare/v2.2.0...v2.3.0) (2026-12-21)
+
+
+### Features
+
+* texts supplied by the application; upstream gate marked by an arrow ([#104](https://github.com/CzechCanoe/rvp-design-system/issues/104)) ([7ca8a00](https://github.com/CzechCanoe/rvp-design-system/commit/7ca8a006b2485d4802ca46675797f88bdfa993ea))
+
 ## [2.2.0](https://github.com/CzechCanoe/rvp-design-system/compare/v2.1.0...v2.2.0) (2026-12-07)
 
 
