@@ -43,7 +43,7 @@ import { OnCoursePanel } from '../components/OnCoursePanel';
 import { ProgramList } from '../components/ProgramList';
 import { ProposalList } from '../components/ProposalList';
 import { EntryTable, type EntryBoat } from '../components/EntryTable';
-import { SeasonSparkline } from '../components/SeasonSparkline';
+import { SeasonSparkline, type SeasonSparklineLabels } from '../components/SeasonSparkline';
 import { RivalsList } from '../components/RivalsList';
 import {
   brRows,
@@ -253,7 +253,7 @@ const cases: Case[] = [
     render: () => (
       <WeekendCalendar weekends={[{ dates: 'Dates', events: [{ id: 'a', section: 'dv', title: 'Race', favorite: true }] }]} />
     ),
-    uses: ['weekendCalendar.watched'],
+    uses: ['weekendCalendar.watched', 'weekendCalendar.sections'],
   },
   {
     name: 'Dropzone',
@@ -671,24 +671,54 @@ describe('labels: every text a component writes comes from the labels', () => {
     expect(missing).toEqual([]);
   });
 
-  it('no component source writes a Czech word of its own', () => {
-    // Files that hold the default texts, and mock pages of stories.
+  it('no component source writes a word of its own, Czech or English', () => {
+    // Files that hold the default texts (constants), and mock pages of stories.
     const holders = [
       'ProposalList.tsx', 'StartlistTable.tsx', 'RunDetail.tsx', 'SeasonSparkline.tsx', 'OnCourseRider.tsx',
       'OnCoursePanel.tsx', 'RivalsList.tsx', 'EntryTable.tsx', 'ProgramList.tsx', 'StatusBadge.tsx',
       'MarkBadge.tsx', 'DeadlineBadge.tsx', 'labels.ts', 'formatAge.ts',
     ];
+    // What is legitimately fixed text in a component source: `file suffix: text`. Keep it empty if you can.
+    // (The two entries are TypeScript generics that the `>...<` pattern mistakes for JSX text.)
+    const allowed: string[] = ['Table/Table.tsx: extends Omit', 'Table/Table.tsx: ReturnType'];
+    // This scan sees: any word with Czech diacritics anywhere in code; and, as text a reader gets, a capitalised
+    // word or a phrase in JSX text, in the attributes aria-label / title / alt / placeholder / label, and in the
+    // default of a prop or variable named *Label / *Message / *Title / *Text. It cannot see a text assembled from
+    // variables, a lowercase single word in a plain object or array, or `content:` in CSS; the sentinel cases
+    // above cover what renders, this scan covers what no case renders.
+    const wordLike = (text: string) =>
+      /[a-zA-Zá-žÁ-Ž]{3,}/.test(text) && (/^[A-ZÁ-Ž]/.test(text) || /\s/.test(text)) && !/[.?&|=:;(){}[\]]/.test(text);
     const offenders: string[] = [];
     for (const [file, source] of Object.entries(sources)) {
       if (/\.(stories|test|fixtures)\./.test(file)) continue;
       if (file.includes('/KanoeCzContext/') || file.endsWith('layoutStoryParts.tsx')) continue;
       if (holders.some((h) => file.endsWith('/' + h))) continue;
       const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
-      const hit = code.match(/.*[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ].*/g);
-      if (hit) offenders.push(`${file}: ${hit[0].trim()}`);
+      const found: string[] = [];
+      for (const line of code.match(/.*[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ].*/g) ?? []) found.push(line.trim());
+      for (const m of code.matchAll(/\b(?:aria-label|title|alt|placeholder|label)=(?:"([^"]*)"|'([^']*)')/g)) found.push(m[1] ?? m[2]);
+      for (const m of code.matchAll(/(?:Label|Message|Title|Text)\w*\s*(?:=|\?\?|\|\|)\s*(?:'([^']+)'|"([^"]+)")/g)) found.push(m[1] ?? m[2]);
+      for (const m of code.matchAll(/>\s*([^<>{}=;()\n]*[A-Za-zÀ-ž]{3,}[^<>{}=;()\n]*)\s*</g)) found.push(m[1].trim());
+      for (const m of code.matchAll(/^\s+([A-ZÀ-Ž][A-Za-zÀ-ž ,.']*[a-zà-ž.])\s*$/gm)) found.push(m[1]);
+      for (const text of found) {
+        const rel = file.replace('../components/', '');
+        if (/[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/.test(text) || wordLike(text)) {
+          if (!allowed.some((a) => a === `${rel}: ${text}`)) offenders.push(`${rel}: ${text}`);
+        }
+      }
     }
     expect(Object.keys(sources).length).toBeGreaterThan(100);
     expect(offenders).toEqual([]);
+  });
+
+  it('the scan finds ASCII-only Czech and English words in the places it looks at', () => {
+    // A guard of the guard: the same patterns on a made-up source.
+    const code = `<button aria-label="Odebrat soubor">Smazat</button><i title='Close' /> const closeLabel = 'Zavrit';`;
+    const hits = [
+      ...code.matchAll(/\b(?:aria-label|title|alt|placeholder|label)=(?:"([^"]*)"|'([^']*)')/g),
+    ].map((m) => m[1] ?? m[2]);
+    expect(hits).toEqual(['Odebrat soubor', 'Close']);
+    expect([...code.matchAll(/>\s*([^<>{}=;()\n]*[A-Za-zÀ-ž]{3,}[^<>{}=;()\n]*)\s*</g)].map((m) => m[1].trim())).toContain('Smazat');
   });
 });
 
@@ -701,7 +731,7 @@ describe('LabelsProvider', () => {
 
   it('supplies one key and keeps the others at the default', () => {
     render(
-      <LabelsProvider labels={{ pagination: { next: 'Next page' } }}>
+      <LabelsProvider labels={{ pagination: { nextPage: 'Next page' } }}>
         <Pagination currentPage={2} totalPages={5} onPageChange={noop} />
       </LabelsProvider>
     );
@@ -711,7 +741,7 @@ describe('LabelsProvider', () => {
 
   it('a prop of the component beats the provider, the provider beats the default', () => {
     render(
-      <LabelsProvider labels={{ pagination: { navigation: 'From provider', next: 'Next page' } }}>
+      <LabelsProvider labels={{ pagination: { navigation: 'From provider', nextPage: 'Next page' } }}>
         <Pagination currentPage={2} totalPages={5} onPageChange={noop} ariaLabel="From prop" />
       </LabelsProvider>
     );
@@ -732,8 +762,8 @@ describe('LabelsProvider', () => {
 
   it('nested providers merge key by key', () => {
     render(
-      <LabelsProvider labels={{ pagination: { next: 'Outer next', previous: 'Outer previous' } }}>
-        <LabelsProvider labels={{ pagination: { next: 'Inner next' } }}>
+      <LabelsProvider labels={{ pagination: { nextPage: 'Outer next', previousPage: 'Outer previous' } }}>
+        <LabelsProvider labels={{ pagination: { nextPage: 'Inner next' } }}>
           <Pagination currentPage={2} totalPages={5} onPageChange={noop} />
         </LabelsProvider>
       </LabelsProvider>
@@ -771,6 +801,56 @@ describe('LabelsProvider', () => {
     }
     render(<Probe />);
     expect(seen).toBe(DEFAULT_LABELS.modal);
+  });
+});
+
+describe('Pagination accessible names', () => {
+  it('have their own keys and a per-component prop; the visible `labels` icons are untouched', () => {
+    render(
+      <LabelsProvider labels={{ pagination: { firstPage: 'Go first', nextPage: 'Provider next' } }}>
+        <Pagination
+          currentPage={3}
+          totalPages={9}
+          onPageChange={noop}
+          labels={{ next: <b data-testid="visible-next">N</b> }}
+          ariaLabels={{ nextPage: 'Prop next', lastPage: 'Prop last' }}
+        />
+      </LabelsProvider>
+    );
+    expect(screen.getByRole('button', { name: 'Go first' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Prop next' })).toContainElement(screen.getByTestId('visible-next'));
+    expect(screen.getByRole('button', { name: 'Prop last' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Předchozí stránka' })).toBeInTheDocument();
+  });
+});
+
+describe('WeekendCalendar section codes', () => {
+  it('come from the labels', () => {
+    render(
+      <LabelsProvider labels={{ weekendCalendar: { sections: { dv: 'WW', ry: 'FS', vt: 'RK' } } }}>
+        <WeekendCalendar weekends={[{ dates: 'D', events: [{ id: 'a', section: 'dv', title: 'Race' }] }]} />
+      </LabelsProvider>
+    );
+    expect(screen.getByText('WW')).toBeInTheDocument();
+    expect(screen.queryByText('DV')).toBeNull();
+  });
+
+  it('stay DV / RY / VT by default', () => {
+    render(<WeekendCalendar weekends={[{ dates: 'D', events: [{ id: 'a', section: 'ry', title: 'Race' }] }]} />);
+    expect(screen.getByText('RY')).toBeInTheDocument();
+  });
+});
+
+describe('2.2.0 label types stay assignable', () => {
+  it('a complete SeasonSparklineLabels object of 2.2.0 still compiles and renders the default title', () => {
+    // 2.2.0 shape: no `title`. A required `title` would fail `npm run typecheck` on this line.
+    const old: SeasonSparklineLabels = {
+      point: (p) => `${p.place}.`,
+      description: (points, texts) => `${points.length}: ${texts.join(', ')}`,
+      provisional: 'tbd',
+    };
+    const { container } = render(<SeasonSparkline points={[{ label: 'a', place: 2 }]} labels={old} />);
+    expect(container.querySelector('title')?.textContent).toBe('Umístění v sezóně');
   });
 });
 
