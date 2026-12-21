@@ -1,4 +1,6 @@
 import { forwardRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react';
+import { useLabels } from '../../labels/context';
+import { AVATAR_LABELS } from '../../labels/base';
 import './Avatar.css';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
@@ -104,6 +106,7 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
     },
     ref
   ) => {
+    const labels = useLabels('avatar', AVATAR_LABELS);
     const [imageError, setImageError] = useState(false);
 
     // Determine what to display
@@ -132,7 +135,7 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
         {hasImage && (
           <img
             src={src}
-            alt={alt ?? (name || 'Avatar')}
+            alt={alt ?? (name || labels.image)}
             className="csk-avatar__image"
             onError={handleImageError}
             {...props}
@@ -183,6 +186,7 @@ export interface AvatarGroupProps {
  */
 export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
   ({ max = 5, size = 'md', spacing = 'normal', children, className }, ref) => {
+    const labels = useLabels('avatar', AVATAR_LABELS);
     const childArray = Array.isArray(children) ? children : [children];
     const visibleChildren = childArray.slice(0, max);
     const remainingCount = childArray.length - max;
@@ -197,7 +201,7 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
       .join(' ');
 
     return (
-      <div ref={ref} className={classes} role="group" aria-label="Avatar group">
+      <div ref={ref} className={classes} role="group" aria-label={labels.group}>
         {visibleChildren}
         {remainingCount > 0 && (
           <div className={`csk-avatar csk-avatar--${size} csk-avatar--circular csk-avatar--overflow`}>

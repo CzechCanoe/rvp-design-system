@@ -7,6 +7,7 @@ import { RunningTime } from '../RunningTime';
 import { TimeValue } from '../TimeValue';
 import { AthleteName, PenaltyText } from '../ResultsTable';
 import type { ObservedNumber, RunningSpec } from '../ResultsTable';
+import { useLabels } from '../../labels/context';
 import './OnCourseRider.css';
 
 export type OnCourseRiderStatus = 'at-start' | 'running' | 'finished-pending';
@@ -144,7 +145,7 @@ export const OnCourseRider = forwardRef<HTMLDivElement, OnCourseRiderProps>(
     },
     ref
   ) => {
-    const labels = { ...ON_COURSE_RIDER_LABELS, ...labelsProp };
+    const labels = useLabels('onCourseRider', ON_COURSE_RIDER_LABELS, labelsProp);
     const classes = [
       'csk-oncourse-rider',
       `csk-oncourse-rider--${status}`,

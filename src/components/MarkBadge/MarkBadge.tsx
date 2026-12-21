@@ -1,4 +1,5 @@
 import { forwardRef, type HTMLAttributes } from 'react';
+import { useLabels } from '../../labels/context';
 import './MarkBadge.css';
 
 /**
@@ -34,16 +35,19 @@ export const MARK_DESCRIPTIONS: Record<Mark, string> = {
 
 /** Outlined result mark (DNS, DNF, DSQ, CAP…) shown in place of a time; all marks share one shape. */
 export const MarkBadge = forwardRef<HTMLSpanElement, MarkBadgeProps>(
-  ({ mark, className, title, ...props }, ref) => (
-    <span
-      ref={ref}
-      className={['csk-mark-badge', className].filter(Boolean).join(' ')}
-      title={title ?? MARK_DESCRIPTIONS[mark]}
-      {...props}
-    >
-      {mark}
-    </span>
-  )
+  ({ mark, className, title, ...props }, ref) => {
+    const labels = useLabels('markBadge', MARK_DESCRIPTIONS);
+    return (
+      <span
+        ref={ref}
+        className={['csk-mark-badge', className].filter(Boolean).join(' ')}
+        title={title ?? labels[mark]}
+        {...props}
+      >
+        {mark}
+      </span>
+    );
+  }
 );
 
 MarkBadge.displayName = 'MarkBadge';

@@ -1,6 +1,7 @@
 import { Fragment, forwardRef, useId, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { Badge } from '../Badge';
 import { StatusBadge, type StatusBadgeState } from '../StatusBadge';
+import { useLabels } from '../../labels/context';
 import './ProgramList.css';
 
 /** One phase of the programme. */
@@ -86,7 +87,7 @@ function isPlainClick(e: MouseEvent): boolean {
  */
 export const ProgramList = forwardRef<HTMLDivElement, ProgramListProps>(
   ({ days, labels: labelsProp, headingLevel = 3, onItemSelect, className, ...props }, ref) => {
-    const labels = { ...PROGRAM_LIST_LABELS, ...labelsProp };
+    const labels = useLabels('programList', PROGRAM_LIST_LABELS, labelsProp);
     const idPrefix = useId();
     const Heading = `h${headingLevel}` as const;
     return (

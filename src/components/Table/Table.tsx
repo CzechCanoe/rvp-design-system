@@ -9,6 +9,8 @@ import {
   type TdHTMLAttributes,
 } from 'react';
 import { useIsomorphicLayoutEffect } from '../../hooks';
+import { useLabels } from '../../labels/context';
+import { TABLE_LABELS } from '../../labels/base';
 import './Table.css';
 
 // ============================================================================
@@ -208,6 +210,7 @@ function TableInner<T>(
   }: TableProps<T>,
   ref: React.ForwardedRef<HTMLTableElement>
 ) {
+  const labels = useLabels('table', TABLE_LABELS);
   // A wrapper that scrolls (narrow viewport, sticky header) must be reachable by keyboard
   // (WCAG 2.1.1, axe scrollable-region-focusable). It becomes focusable (with a caption, a
   // named region) only while it actually overflows, so a table that fits adds no tab stop.
@@ -402,7 +405,7 @@ function TableInner<T>(
                     if (el) el.indeterminate = someSelected;
                   }}
                   onChange={handleSelectAll}
-                  aria-label="Select all rows"
+                  aria-label={labels.selectAll}
                 />
               </Th>
             )}
@@ -427,7 +430,7 @@ function TableInner<T>(
           {sortedData.length === 0 ? (
             <tr className="csk-table__tr csk-table__tr--empty">
               <Td colSpan={columns.length + (selectable ? 1 : 0)}>
-                {emptyState || <span className="csk-table__empty">Žádná data</span>}
+                {emptyState || <span className="csk-table__empty">{labels.empty}</span>}
               </Td>
             </tr>
           ) : (
@@ -458,7 +461,7 @@ function TableInner<T>(
                         className="csk-table__checkbox"
                         checked={isSelected}
                         onChange={() => handleRowSelect(key)}
-                        aria-label={`Select row ${rowIndex + 1}`}
+                        aria-label={labels.selectRow(rowIndex + 1)}
                       />
                     </Td>
                   )}
@@ -478,7 +481,7 @@ function TableInner<T>(
       </table>
       {loading && (
         <div className="csk-table__loading-overlay">
-          <div className="csk-table__spinner" aria-label="Loading" />
+          <div className="csk-table__spinner" aria-label={labels.loading} />
         </div>
       )}
     </div>

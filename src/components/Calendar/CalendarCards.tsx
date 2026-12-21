@@ -5,6 +5,8 @@ import {
   type ReactNode,
 } from 'react';
 import type { CalendarEvent } from './Calendar';
+import { useLabels } from '../../labels/context';
+import { CALENDAR_CARDS_LABELS } from '../../labels/base';
 import './CalendarCards.css';
 
 export type CalendarCardsStyleVariant = 'default' | 'embed';
@@ -105,13 +107,15 @@ export const CalendarCards = forwardRef<HTMLDivElement, CalendarCardsProps>(
       locale = 'cs-CZ',
       showSection = true,
       startFromCurrentMonth = true,
-      emptyMessage = 'Žádné nadcházející události',
+      emptyMessage: emptyMessageProp,
       title,
       className,
       ...props
     },
     ref
   ) => {
+    const labels = useLabels('calendarCards', CALENDAR_CARDS_LABELS);
+    const emptyMessage = emptyMessageProp ?? labels.empty;
     // Group events into month cards
     const monthCards = useMemo((): MonthCard[] => {
       if (events.length === 0) {
@@ -251,19 +255,14 @@ export const CalendarCards = forwardRef<HTMLDivElement, CalendarCardsProps>(
                       {card.label}
                     </span>
                     <span className="csk-calendar-cards__event-count">
-                      {card.events.length > 0
-                        ? `${card.events.length} ${
-                            card.events.length === 1 ? 'akce' :
-                            card.events.length < 5 ? 'akce' : 'akcí'
-                          }`
-                        : 'žádné akce'}
+                      {card.events.length > 0 ? labels.eventCount(card.events.length) : labels.noEvents}
                     </span>
                   </div>
 
                   <div className="csk-calendar-cards__card-content">
                     {card.events.length === 0 ? (
                       <div className="csk-calendar-cards__card-empty">
-                        Žádné naplánované akce
+                        {labels.noEventsBody}
                       </div>
                     ) : (
                       <ul className="csk-calendar-cards__events" role="list">
@@ -294,7 +293,7 @@ export const CalendarCards = forwardRef<HTMLDivElement, CalendarCardsProps>(
                         className="csk-calendar-cards__more"
                         onClick={() => onMonthClick?.(card.year, card.month)}
                       >
-                        +{hiddenCount} {hiddenCount === 1 ? 'další' : 'dalších'}
+                        {labels.more(hiddenCount)}
                       </button>
                     )}
                   </div>

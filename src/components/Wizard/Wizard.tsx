@@ -1,5 +1,7 @@
 import React from 'react';
 import { Icon } from '../Icon';
+import { useLabels } from '../../labels/context';
+import { WIZARD_LABELS } from '../../labels/base';
 import './Wizard.css';
 
 // ============================================================================
@@ -120,6 +122,7 @@ export const Wizard: React.FC<WizardProps> = ({
   className = '',
   onStepClick,
 }) => {
+  const labels = useLabels('wizard', WIZARD_LABELS);
   const activeIndex = getActiveStepIndex(steps, activeStep);
 
   const wizardClasses = [
@@ -133,7 +136,7 @@ export const Wizard: React.FC<WizardProps> = ({
     .join(' ');
 
   return (
-    <div className={wizardClasses} role="navigation" aria-label="Progress">
+    <div className={wizardClasses} role="navigation" aria-label={labels.navigation}>
       <ol className="csk-wizard__steps">
         {steps.map((step, index) => {
           const status = getStepStatus(step, index, activeIndex, completedSteps);

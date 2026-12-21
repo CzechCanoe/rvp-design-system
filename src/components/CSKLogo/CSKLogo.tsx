@@ -1,5 +1,7 @@
 import './CSKLogo.css';
 import logoSvg from './csk-logo.svg';
+import { useLabels } from '../../labels/context';
+import { CSK_LOGO_LABELS } from '../../labels/base';
 
 export type CSKLogoSize = 'sm' | 'md' | 'lg';
 
@@ -24,11 +26,12 @@ export const CSKLogo = ({
   href,
   className = '',
 }: CSKLogoProps) => {
+  const labels = useLabels('cskLogo', CSK_LOGO_LABELS);
   const content = (
     <>
       <img
         src={logoSvg}
-        alt="ČSK - Český svaz kanoistů"
+        alt={labels.alt}
         className="csk-logo__image"
       />
       {subtitle && <span className="csk-logo__subtitle">{subtitle}</span>}

@@ -2,6 +2,7 @@ import { forwardRef, useId, type HTMLAttributes, type ReactNode } from 'react';
 import { Badge, type BadgeVariant } from '../Badge';
 import { Button } from '../Button';
 import { Select, type SelectOption } from '../Select';
+import { useLabels } from '../../labels/context';
 import './EntryTable.css';
 
 /** Result of one check of a member (registration, fees, medical ...). Text is always shown, colour is only a hint. */
@@ -134,7 +135,7 @@ export const EntryTable = forwardRef<HTMLDivElement, EntryTableProps>(
     },
     ref,
   ) => {
-    const text = { ...ENTRY_TABLE_LABELS, ...labelsProp };
+    const text = useLabels('entryTable', ENTRY_TABLE_LABELS, labelsProp);
     const uid = useId();
     const crew = boats.some((b) => b.members.length > 1 || b.openSeat);
 

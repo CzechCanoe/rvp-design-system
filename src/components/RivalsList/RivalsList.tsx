@@ -1,4 +1,5 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useLabels } from '../../labels/context';
 import './RivalsList.css';
 
 export interface RivalsListItem {
@@ -49,7 +50,7 @@ const MINUS = '−';
  */
 export const RivalsList = forwardRef<HTMLOListElement, RivalsListProps>(
   ({ items, labels, className, ...props }, ref) => {
-    const l = { ...RIVALS_LIST_LABELS, ...labels };
+    const l = useLabels('rivalsList', RIVALS_LIST_LABELS, labels);
     const self = items.find((item) => item.self);
 
     const gap = (item: RivalsListItem): ReactNode => {

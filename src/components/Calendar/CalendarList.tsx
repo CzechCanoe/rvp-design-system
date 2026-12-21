@@ -6,6 +6,8 @@ import {
 } from 'react';
 import type { CalendarEvent } from './Calendar';
 import { StatusBadge } from '../StatusBadge';
+import { useLabels } from '../../labels/context';
+import { CALENDAR_LIST_LABELS } from '../../labels/base';
 import './CalendarList.css';
 
 export type CalendarListVariant = 'default' | 'compact';
@@ -149,7 +151,7 @@ export const CalendarList = forwardRef<HTMLDivElement, CalendarListProps>(
       locale = 'cs-CZ',
       showEndDate = true,
       showSection = true,
-      emptyMessage = 'Žádné nadcházející události',
+      emptyMessage: emptyMessageProp,
       title,
       showViewAll = false,
       onViewAllClick,
@@ -159,6 +161,8 @@ export const CalendarList = forwardRef<HTMLDivElement, CalendarListProps>(
     },
     ref
   ) => {
+    const labels = useLabels('calendarList', CALENDAR_LIST_LABELS);
+    const emptyMessage = emptyMessageProp ?? labels.empty;
     // Sort events by start date and limit
     const sortedEvents = useMemo(() => {
       const sorted = [...events].sort(
@@ -258,7 +262,7 @@ export const CalendarList = forwardRef<HTMLDivElement, CalendarListProps>(
                 className="csk-calendar-list__view-all"
                 onClick={onViewAllClick}
               >
-                Zobrazit vše
+                {labels.viewAll}
               </button>
             )}
           </div>
@@ -308,7 +312,7 @@ export const CalendarList = forwardRef<HTMLDivElement, CalendarListProps>(
               className="csk-calendar-list__more"
               onClick={onViewAllClick}
             >
-              +{events.length - maxEvents} dalších událostí
+              {labels.more(events.length - maxEvents)}
             </button>
           </div>
         )}

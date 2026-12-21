@@ -9,6 +9,8 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { useIsomorphicLayoutEffect } from '../../hooks';
+import { useLabels } from '../../labels/context';
+import { TABS_LABELS } from '../../labels/base';
 import './Tabs.css';
 
 export type TabsVariant = 'line' | 'pills' | 'nav';
@@ -95,8 +97,8 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
       fullWidth = false,
       orientation = 'horizontal',
       overflow = 'wrap',
-      previousLabel = 'Předchozí',
-      nextLabel = 'Další',
+      previousLabel: previousLabelProp,
+      nextLabel: nextLabelProp,
       className,
       'aria-label': ariaLabel,
       'aria-labelledby': ariaLabelledBy,
@@ -104,6 +106,9 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
     },
     ref
   ) => {
+    const labels = useLabels('tabs', TABS_LABELS);
+    const previousLabel = previousLabelProp ?? labels.previous;
+    const nextLabel = nextLabelProp ?? labels.next;
     const uniqueId = useId();
     const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
     const listRef = useRef<HTMLDivElement>(null);

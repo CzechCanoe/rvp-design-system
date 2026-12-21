@@ -8,6 +8,8 @@ import {
   type ReactNode,
   type KeyboardEvent,
 } from 'react';
+import { useLabels } from '../../labels/context';
+import { SEARCH_INPUT_LABELS } from '../../labels/base';
 import './SearchInput.css';
 
 export type SearchInputSize = 'sm' | 'md';
@@ -110,6 +112,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
     },
     ref
   ) => {
+    const labels = useLabels('searchInput', SEARCH_INPUT_LABELS);
     // Internal state for uncontrolled mode
     const [internalValue, setInternalValue] = useState('');
     const isControlled = controlledValue !== undefined;
@@ -231,7 +234,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
               type="button"
               className="csk-search-input__clear"
               onClick={handleClear}
-              aria-label="Vymazat hledání"
+              aria-label={labels.clear}
               tabIndex={-1}
             >
               <ClearIcon />
@@ -246,13 +249,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
             )}
             {resultsCount !== undefined && (
               <span className="csk-search-input__results">
-                {resultsCount === 0
-                  ? 'Žádné výsledky'
-                  : resultsCount === 1
-                    ? '1 výsledek'
-                    : resultsCount >= 2 && resultsCount <= 4
-                      ? `${resultsCount} výsledky`
-                      : `${resultsCount} výsledků`}
+                {resultsCount === 0 ? labels.noResults : labels.results(resultsCount)}
               </span>
             )}
           </div>

@@ -1,4 +1,5 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useLabels } from '../../labels/context';
 import './StatusBadge.css';
 
 export type StatusBadgeState = 'official' | 'provisional' | 'review' | 'unknown' | 'live' | 'stale';
@@ -32,13 +33,14 @@ export const STATUS_BADGE_LABELS: Record<StatusBadgeState, string> = {
  */
 export const StatusBadge = forwardRef<HTMLSpanElement, StatusBadgeProps>(
   ({ state, size = 'md', label, className, ...props }, ref) => {
+    const labels = useLabels('statusBadge', STATUS_BADGE_LABELS);
     const classes = ['csk-status-badge', `csk-status-badge--${state}`, `csk-status-badge--${size}`, className]
       .filter(Boolean)
       .join(' ');
     return (
       <span ref={ref} className={classes} {...props}>
         {state === 'live' && <span className="csk-status-badge__dot" aria-hidden="true" />}
-        {label ?? STATUS_BADGE_LABELS[state]}
+        {label ?? labels[state]}
       </span>
     );
   }

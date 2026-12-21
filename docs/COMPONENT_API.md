@@ -366,7 +366,7 @@ Features:
 | `minWidth?` | `number \| "trigger"` | `trigger` | Minimum width of the dropdown (defaults to trigger width) |
 | `maxHeight?` | `number` | `300` | Maximum height before scrolling |
 | `disabled?` | `boolean` | `false` | Whether to disable the dropdown |
-| `aria-label?` | `string` | `Menu` | Accessible label for the menu |
+| `aria-label?` | `string` |  | Accessible label for the menu |
 
 ### DropdownButton
 
@@ -427,7 +427,7 @@ sizes (sm, md, lg), and configurable navigation buttons.
 | `showPrevNext?` | `boolean` | `true` | Show previous/next buttons |
 | `labels?` | `{ first?: ReactNode; previous?: ReactNode; next?: ReactNode; last?: ReactNode; page?: ((page: number) => string); }` | `{}` | Custom labels for navigation buttons |
 | `disabled?` | `boolean` | `false` | Disable all controls |
-| `ariaLabel?` | `string` | `Navigace stránkování` | Accessible label for the navigation |
+| `ariaLabel?` | `string` |  | Accessible label for the navigation |
 
 ### Progress
 
@@ -451,7 +451,7 @@ Supports two variants:
 | `striped?` | `boolean` | `false` | Show striped animation |
 | `animated?` | `boolean` | `false` | Animate the stripes |
 | `indeterminate?` | `boolean` | `false` | Use indeterminate loading state |
-| `ariaLabel?` | `string` | `Kroky procesu` | Accessible label |
+| `ariaLabel?` | `string` |  | Accessible label |
 | `steps` | `ProgressStep[]` |  | Steps configuration |
 | `currentStep` | `number` |  | Current active step (0-indexed) |
 | `orientation?` | `"horizontal" \| "vertical"` | `horizontal` | Orientation of the steps |
@@ -636,7 +636,7 @@ Use cases:
 | `showConnector?` | `boolean` | `true` | Show connector lines between items |
 | `reverse?` | `boolean` | `false` | Reverse the order (newest first vs oldest first) |
 | `alternate?` | `boolean` | `false` | Alternate items left/right (only for default variant on larger screens) |
-| `ariaLabel?` | `string` | `Časová osa` | Accessible label |
+| `ariaLabel?` | `string` |  | Accessible label |
 | `onItemClick?` | `((item: TimelineItem, index: number) => void)` |  | Callback when an item is clicked |
 
 ### Wizard
@@ -719,7 +719,7 @@ and mobile views where vertical list is more appropriate.
 | `locale?` | `string` | `cs-CZ` | Locale for date formatting (default: 'cs-CZ') |
 | `showEndDate?` | `boolean` | `true` | Show event end date if different from start |
 | `showSection?` | `boolean` | `true` | Show section badges |
-| `emptyMessage?` | `ReactNode` | `Žádné nadcházející události` | Empty state message |
+| `emptyMessage?` | `ReactNode` |  | Empty state message |
 | `title?` | `string` |  | Title for the list |
 | `showViewAll?` | `boolean` | `false` | Show "View all" link |
 | `onViewAllClick?` | `(() => void)` |  | Callback for "View all" click |
@@ -750,14 +750,14 @@ Navigation collapses into a drawer below 768 px (not for `satellite`).
 | `variant?` | `"site" \| "satellite" \| "app"` | `site` | Visual variant |
 | `sticky?` | `boolean` | `false` | Whether header is sticky |
 | `showMobileToggle?` | `boolean` | `true` | Whether to show mobile menu toggle (always off for `satellite`) |
-| `mobileToggleLabel?` | `string` | `Menu` | Label for mobile toggle (accessibility) |
+| `mobileToggleLabel?` | `string` |  | Label for mobile toggle (accessibility) |
 | `onMobileMenuChange?` | `((isOpen: boolean) => void)` |  | Callback when mobile menu state changes |
 | `mobileMenuContent?` | `ReactNode` |  | Content for mobile menu drawer |
 | `maxWidth?` | `"sm" \| "md" \| "lg" \| "xl" \| "full"` | `full` | Maximum width constraint of the content |
 | `appName?` | `string` |  | Application name (`satellite` and `app`) |
 | `club?` | `ReactNode` |  | Club the user acts for (`app`), shown before the user menu |
 | `homeLink?` | `string` | `https://kanoe.cz` | Link to main website for satellite variant (e.g., kanoe.cz) |
-| `homeLinkLabel?` | `string` | `Zpět na kanoe.cz` | Label for home link |
+| `homeLinkLabel?` | `string` |  | Label for home link |
 
 ### Subbar
 
@@ -844,7 +844,7 @@ Items are links (sections) or, without `href`, buttons (views of one page).
 |---|---|---|---|
 | `items` | `BottomBarItem[]` |  | Navigation items (4 fit comfortably at 390 px) |
 | `sticky?` | `boolean` | `false` | Stick to the bottom of the scrolling viewport |
-| `aria-label?` | `string` | `Hlavní navigace` | Accessible name of the bar (default `Hlavní navigace`; name a view switch e.g. `Zobrazení dat`). |
+| `aria-label?` | `string` |  | Accessible name of the bar (default `Hlavní navigace`; name a view switch e.g. `Zobrazení dat`). |
 | `onSelect?` | `((item: BottomBarItem, event: MouseEvent<HTMLElement, MouseEvent>) => void)` |  | An item was chosen. Buttons (items without `href`) always call it. Links call it on a plain click only (no modifier key, primary button), so opening in a new tab still works; call `event.preventDefault()` to route in the application instead of following the link. |
 
 ### Tabs
@@ -876,8 +876,8 @@ Features:
 | `overflow?` | `"wrap" \| "scroll" \| "carousel"` | `wrap` | What happens when the tabs do not fit: `wrap` (default) wraps to more lines, `scroll` scrolls horizontally, `carousel` scrolls with an edge mask and arrows and keeps the active tab in view. |
 | `aria-label?` | `string` |  | Accessible name of the tab list (set on the `role="tablist"` element, not the wrapper). |
 | `aria-labelledby?` | `string` |  | Id of the element naming the tab list (set on the `role="tablist"` element). |
-| `previousLabel?` | `string` | `Předchozí` | Accessible label of the previous arrow (carousel only) |
-| `nextLabel?` | `string` | `Další` | Accessible label of the next arrow (carousel only) |
+| `previousLabel?` | `string` |  | Accessible label of the previous arrow (carousel only) |
+| `nextLabel?` | `string` |  | Accessible label of the next arrow (carousel only) |
 
 ### FilterPills
 
@@ -893,12 +893,12 @@ option resets all filters at once.
 |---|---|---|---|
 | `filters` | `FilterPill[]` |  | Array of active filters to display |
 | `searchQuery?` | `string` |  | Optional search query to display as a filter |
-| `searchLabel?` | `string` | `Hledání` | Label prefix for search filter |
+| `searchLabel?` | `string` |  | Label prefix for search filter |
 | `onFilterToggle?` | `((key: string) => void)` |  | Callback when a pill is toggled; renders the label as a toggle button (`aria-pressed`) |
 | `onRemove?` | `((key: string) => void)` |  | Callback when a filter is removed |
 | `onClearSearch?` | `(() => void)` |  | Callback when search is cleared |
 | `onClearAll?` | `(() => void)` |  | Callback when all filters are cleared |
-| `clearAllLabel?` | `string` | `Zrušit vše` | Label for clear all button |
+| `clearAllLabel?` | `string` |  | Label for clear all button |
 | `size?` | `"sm" \| "md"` | `md` | Size: md = 34 px, sm = 30 px high |
 | `bordered?` | `boolean` | `false` | Show separator line at top |
 | `hideWhenEmpty?` | `boolean` | `true` | Hide if no filters are active |
@@ -1008,7 +1008,7 @@ Colour is never the only carrier: the penalty is always in `title` and
 |---|---|---|---|
 | `penalty` | `number \| null` |  | Penalty seconds. 0 = clean, 2 = touch, 50 = miss, `null` = not judged (never 0). Team totals are plain numbers. |
 | `gate?` | `number` |  | Gate number. With a gate the chip shows the **gate number** and the colour carries the penalty (grey 0, amber 2, red 50, dotted frame = not judged); the penalty itself is in `title` and `aria-label` („Branka 3: 2 s“). Without a gate (a run's penalty sum in a results cell, team totals) the chip shows the penalty value. |
-| `upstream?` | `boolean` | `false` | Gate negotiated upstream (italic + underline) |
+| `upstream?` | `boolean` | `false` | Gate negotiated upstream: a small up arrow before the number; the accessible name says so (`labels.penaltyChip.describe`) |
 | `size?` | `"sm" \| "md"` | `md` |  |
 
 ### GateGrid
@@ -1076,7 +1076,7 @@ Renders the three `Observed` states: `known` as the number, `not-yet` and
 | `variant?` | `"default" \| "best" \| "running" \| "stale" \| "muted"` | `default` | Visual state of the value (default `default`). |
 | `align?` | `"decimal"` |  | `decimal`: integer part right-aligned in a 3ch box so stacked values line up on the decimal point. |
 | `sign?` | `boolean` | `false` | Signed difference: `+1.53` / `−0.87`; zero stays unsigned (`0.00`). |
-| `unknownLabel?` | `string` | `neznámo` | Screen-reader text for a value that is not known (default `neznámo`). |
+| `unknownLabel?` | `string` |  | Screen-reader text for a value that is not known (default `neznámo`). |
 
 ### RunningTime
 
@@ -1099,7 +1099,7 @@ render `TimeValue` instead (this component never decides a finish).
 | `showAge?` | `boolean` | `true` | Show the age next to a stale value (default true). |
 | `ageLabel?` | `string` |  | Text before the age (default `''`: just „před 4 s“). |
 | `formatAge?` | `((ageSeconds: number) => string)` |  | Relative phrase for the age, see `DataAge`. |
-| `staleLabel?` | `string` | `zastaveno` | Screen-reader text for a stale value (default `zastaveno`). |
+| `staleLabel?` | `string` |  | Screen-reader text for a stale value (default `zastaveno`). |
 
 ### DataAge
 
@@ -1118,7 +1118,7 @@ optionally with connection liveness. Inline, one line, never a banner.
 | `connection?` | `"ok" \| "reconnecting" \| "offline"` |  | Connection liveness as a dot + text in the same line (never a banner). Omit for no dot. Dot colour and shape: `ok` green filled disc, `reconnecting` amber half-filled, `offline` grey hollow ring (never red: red is reserved for LIVE). Inside `data-tone="on-dark"` (EventHeader) the colours are lightened for the navy band. |
 | `label?` | `string` |  | Text before the age; default `aktualizováno` (relative) / `stav ze` (absolute); `''` for none. |
 | `connectionLabels?` | `Partial<Record<DataAgeConnection, string>>` |  | Override connection texts (defaults: ok „připojeno“ for screen readers only, „obnovuji spojení“, „bez spojení“). |
-| `emptyLabel?` | `string` | `zatím bez dat` | Text when `receivedAt` is `null` (default „zatím bez dat“). |
+| `emptyLabel?` | `string` |  | Text when `receivedAt` is `null` (default „zatím bez dat“). |
 | `formatAge?` | `((ageSeconds: number) => string)` |  | Relative phrase for an age in seconds (default Czech: „právě teď“, „před 5 s“, „před 2 min“). |
 | `locale?` | `string` | `cs-CZ` | Locale of the absolute time (default `cs-CZ`). |
 | `timeZone?` | `string` |  | IANA time zone of the absolute time (default: the viewer's). |
@@ -1169,7 +1169,7 @@ of a page with a sticky condensed header.
 | `status?` | `ReactNode` |  | Status element, typically `<StatusBadge state="live" />` |
 | `dataAge?` | `ReactNode` |  | Data age element, typically `<DataAge />` ("aktualizováno před 1 s"). When `condensed`, a `DataAge` without its own `variant` renders the compact form (dot + "před 1 s", full text in `title` and for screen readers). The slot has `data-tone="on-dark"`, so the connection dot is lightened for the navy band. |
 | `backHref?` | `string` |  | Link back to the event list; omitted = no back link |
-| `backLabel?` | `string` | `Závody` | Text of the back link |
+| `backLabel?` | `string` |  | Text of the back link |
 | `logo?` | `ReactNode` |  | Optional event logo (hidden when condensed), typically `<Avatar shape="square" />` (40 × 40) or `<Avatar shape="portrait" />` for an upright poster (40 × 56, 5 : 7). The slot follows the shape. |
 | `condensed?` | `boolean` | `false` | One-row variant for a scrolled page: back · name · status · data age; the subtitle and the logo are hidden, `DataAge` in the `dataAge` slot switches to `variant="compact"`. The application decides when to switch (scroll position); the component only draws it. |
 | `maxWidth?` | `"sm" \| "md" \| "lg" \| "xl" \| "full"` |  | Width of the content inside the full-width navy band, on the scale of `PageLayout maxWidth`. Default: the content width of the surrounding `PageLayout` (CSS variable `--csk-page-max-width`), outside a PageLayout `--csk-layout-max-width` (1200 px, as PageTitle). Inner gutter: the token `--csk-layout-gutter` (16 px phone, 24 px from 768 px), the same as the padded PageLayout container, so header and page content line up. |
@@ -1189,7 +1189,7 @@ Layout only: every value and state (search text, favourites, expanded rows) is t
 | `favorites?` | `ReactNode` |  | Toolbar: favourites toggle (`FavoritesToggle`) |
 | `detail?` | `ReactNode` |  | Toolbar: "Detailní" switch (`Switch size="sm"`); the application expands the rows |
 | `detailToggle?` | `"desktop" \| "always"` |  | Toolbar: where the "Detailní" switch is shown; `'desktop'` (default) hides it below 769 px (`TableToolbar detailToggle`) |
-| `toolbarLabel?` | `string` | `Nástroje tabulky` | Accessible name of the toolbar |
+| `toolbarLabel?` | `string` |  | Accessible name of the toolbar |
 | `state?` | `"official" \| "provisional" \| "review" \| "unknown" \| "live" \| "stale"` |  | Status line: state of the shown results as a `StatusBadge` |
 | `status?` | `ReactNode` |  | Status line: text after the badge. Any node, so it carries a progress note („po 2. jízdě · 8 z 24 v cíli“), a `DataAge`, or both (`<><DataAge … /> · po 2. jízdě · 8 z 24 v cíli</>`); it wraps under the badge when narrow. |
 | `children` | `ReactNode` |  | The table: `ResultsTable`, `StartlistTable` or an `EmptyState` |
@@ -1218,7 +1218,7 @@ Compact penalty after a stacked time: „(2)“; not judged „(·)“, never �
 | Prop | Typ | Výchozí | Popis |
 |---|---|---|---|
 | `penalty` | `ObservedNumber \| undefined` |  | Penalty seconds; `undefined` renders nothing, `null` / not known renders „(·)“ (not judged). |
-| `notJudgedLabel?` | `string` | `neposouzeno` | Screen-reader text for a penalty that is not judged yet (default `neposouzeno`). |
+| `notJudgedLabel?` | `string` |  | Screen-reader text for a penalty that is not judged yet (default `neposouzeno`). |
 
 ### RankValue
 
@@ -1231,7 +1231,7 @@ Rank in the display face; no rank (`not-yet` / `unavailable`) renders as a muted
 | `rank` | `Observed<number>` |  |  |
 | `podium?` | `1 \| 2 \| 3` |  | Podium place: coloured number. |
 | `sub?` | `ReactNode` |  | Small line under the rank, e.g. „3. celk.“. |
-| `noRankLabel?` | `string` | `bez pořadí` | Screen-reader text when there is no rank (default `bez pořadí`). |
+| `noRankLabel?` | `string` |  | Screen-reader text when there is no rank (default `bez pořadí`). |
 
 ### ResultsTable
 
@@ -1513,7 +1513,7 @@ brand dot with its label, provisional points are hollow amber rings. The chart c
 |---|---|---|---|
 | `points` | `SeasonSparklinePoint[]` |  | Placements in race order (oldest first). Fewer than 2 points draw markers only. |
 | `title?` | `ReactNode` |  | Visible title above the chart (also names the SVG) |
-| `accessibleTitle?` | `string` | `Umístění v sezóně` | Plain-text title for the SVG `<title>`; defaults to "Umístění v sezóně" |
+| `accessibleTitle?` | `string` |  | Plain-text title for the SVG `<title>`; defaults to `labels.title` ("Umístění v sezóně") |
 | `meta?` | `ReactNode` |  | Right of the title, e.g. "umístění v K1 muži" |
 | `note?` | `ReactNode` |  | Note under the chart, e.g. why the last point is provisional |
 | `worstPlace?` | `number` |  | Worst placement on the axis; defaults to the worst of the points |

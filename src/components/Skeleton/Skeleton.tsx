@@ -1,4 +1,6 @@
 import { forwardRef, type HTMLAttributes, type CSSProperties } from 'react';
+import { useLabels } from '../../labels/context';
+import { SKELETON_LABELS } from '../../labels/base';
 import './Skeleton.css';
 
 export type SkeletonVariant = 'text' | 'circular' | 'rectangular' | 'rounded';
@@ -284,10 +286,11 @@ export const SkeletonCard = forwardRef<HTMLDivElement, SkeletonCardProps>(
     },
     ref
   ) => {
+    const labels = useLabels('skeleton', SKELETON_LABELS);
     const classes = ['csk-skeleton-card', className].filter(Boolean).join(' ');
 
     return (
-      <div ref={ref} className={classes} role="status" aria-label="Načítání" {...props}>
+      <div ref={ref} className={classes} role="status" aria-label={labels.loading} {...props}>
         {hasImage && (
           <Skeleton
             variant="rectangular"

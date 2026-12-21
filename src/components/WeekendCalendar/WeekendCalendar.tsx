@@ -2,6 +2,8 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { Badge, type BadgeSection } from '../Badge';
 import { DeadlineBadge, type DeadlineBadgeProps } from '../DeadlineBadge';
 import { Icon } from '../Icon';
+import { useLabels } from '../../labels/context';
+import { WEEKEND_CALENDAR_LABELS } from '../../labels/base';
 import './WeekendCalendar.css';
 
 export interface CalendarEventDocument {
@@ -59,6 +61,7 @@ export interface WeekendCalendarProps extends Omit<HTMLAttributes<HTMLOListEleme
 const SECTION_LABELS: Record<BadgeSection, string> = { dv: 'DV', ry: 'RY', vt: 'VT' };
 
 function EventRow({ event }: { event: CalendarEventRow }) {
+  const labels = useLabels('weekendCalendar', WEEKEND_CALENDAR_LABELS);
   const details = (event.details ?? []).filter(Boolean);
   const title = event.href ? (
     <a className="csk-weekend-calendar__title-link" href={event.href}>
@@ -77,7 +80,7 @@ function EventRow({ event }: { event: CalendarEventRow }) {
           {event.favorite && (
             <span className="csk-weekend-calendar__star">
               <Icon name="star" size="sm" filled aria-hidden />
-              <span className="csk-weekend-calendar__sr">Sledovaný závod</span>
+              <span className="csk-weekend-calendar__sr">{labels.watched}</span>
             </span>
           )}
         </div>

@@ -1,5 +1,7 @@
 import { forwardRef, type HTMLAttributes } from 'react';
 import { PenaltyChip, type PenaltyChipSize } from '../PenaltyChip';
+import { useLabels } from '../../labels/context';
+import { GATE_GRID_LABELS } from '../../labels/base';
 import './GateGrid.css';
 
 export interface GateGridGate {
@@ -22,16 +24,17 @@ export interface GateGridProps extends HTMLAttributes<HTMLDivElement> {
  */
 export const GateGrid = forwardRef<HTMLDivElement, GateGridProps>(
   ({ gates, size = 'md', unavailable = false, className, ...props }, ref) => {
+    const labels = useLabels('gateGrid', GATE_GRID_LABELS);
     const classes = ['csk-gate-grid', `csk-gate-grid--${size}`, className].filter(Boolean).join(' ');
     if (unavailable) {
       return (
         <div ref={ref} className={`${classes} csk-gate-grid--unavailable`} {...props}>
-          bez konfigurace tratě
+          {labels.unavailable}
         </div>
       );
     }
     return (
-      <div ref={ref} role="group" aria-label="Penalizace na brankách" className={classes} {...props}>
+      <div ref={ref} role="group" aria-label={labels.group} className={classes} {...props}>
         {gates.map((g) => (
           <PenaltyChip key={g.gate} gate={g.gate} penalty={g.penalty} upstream={g.upstream} size={size} />
         ))}

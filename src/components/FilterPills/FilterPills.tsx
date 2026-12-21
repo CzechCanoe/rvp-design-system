@@ -1,5 +1,7 @@
 import { type HTMLAttributes } from 'react';
 import { Icon, type IconName } from '../Icon';
+import { useLabels } from '../../labels/context';
+import { FILTER_PILLS_LABELS } from '../../labels/base';
 import './FilterPills.css';
 
 export type FilterPillsSize = 'sm' | 'md';
@@ -68,18 +70,21 @@ export interface FilterPillsProps extends HTMLAttributes<HTMLDivElement> {
 export function FilterPills({
   filters,
   searchQuery,
-  searchLabel = 'Hledání',
+  searchLabel: searchLabelProp,
   onFilterToggle,
   onRemove,
   onClearSearch,
   onClearAll,
-  clearAllLabel = 'Zrušit vše',
+  clearAllLabel: clearAllLabelProp,
   size = 'md',
   bordered = false,
   hideWhenEmpty = true,
   className,
   ...props
 }: FilterPillsProps) {
+  const labels = useLabels('filterPills', FILTER_PILLS_LABELS);
+  const searchLabel = searchLabelProp ?? labels.search;
+  const clearAllLabel = clearAllLabelProp ?? labels.clearAll;
   const hasFilters = filters.length > 0 || !!searchQuery;
 
   // Don't render if no filters and hideWhenEmpty is true
@@ -111,7 +116,7 @@ export function FilterPills({
                 type="button"
                 className="csk-filter-pills__remove"
                 onClick={onClearSearch}
-                aria-label={`Zrušit hledání "${searchQuery}"`}
+                aria-label={labels.clearSearch(searchQuery ?? '')}
               >
                 <Icon name="x" size={size === 'sm' ? 10 : 12} />
               </button>
@@ -157,7 +162,7 @@ export function FilterPills({
                   type="button"
                   className="csk-filter-pills__remove"
                   onClick={() => onRemove(filter.key)}
-                  aria-label={`Zrušit filtr ${filter.label}`}
+                  aria-label={labels.clearFilter(filter.label)}
                 >
                   <Icon name="x" size={size === 'sm' ? 10 : 12} />
                 </button>

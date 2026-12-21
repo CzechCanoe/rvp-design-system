@@ -13,6 +13,9 @@ export * from './context';
 // Clock (injected time for RunningTime, DataAge)
 export * from './clock';
 
+// Labels (texts supplied by the application)
+export * from './labels';
+
 // Shared types (Observed<T>)
 export * from './types';
 
