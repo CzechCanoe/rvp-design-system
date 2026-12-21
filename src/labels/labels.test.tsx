@@ -596,6 +596,26 @@ function writtenText(root: Element): string {
   return out.join(' ¦ ');
 }
 
+/**
+   * This scan sees: any word with Czech diacritics anywhere in code; and, as text a reader gets, a capitalised
+   * word or a phrase in JSX text, in the attributes aria-label / title / alt / placeholder / label, and in the
+   * default of a prop or variable named *Label / *Message / *Title / *Text. It cannot see a text assembled from
+   * variables, a lowercase single word in a plain object or array, or `content:` in CSS; the sentinel cases
+   * above cover what renders, this scan covers what no case renders.
+   */
+export function scanSource(source: string): string[] {
+  const wordLike = (text: string) =>
+    /[a-zA-Zá-žÁ-Ž]{3,}/.test(text) && (/^[A-ZÁ-Ž]/.test(text) || /\s/.test(text)) && !/[.?&|=:;(){}[\]]/.test(text);
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  const found: string[] = [];
+  for (const line of code.match(/.*[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ].*/g) ?? []) found.push(line.trim());
+  for (const m of code.matchAll(/\b(?:aria-label|title|alt|placeholder|label)=(?:"([^"]*)"|'([^']*)')/g)) found.push(m[1] ?? m[2]);
+  for (const m of code.matchAll(/(?:Label|Message|Title|Text)\w*\s*(?:=|\?\?|\|\|)\s*(?:'([^']+)'|"([^"]+)")/g)) found.push(m[1] ?? m[2]);
+  for (const m of code.matchAll(/>\s*([^<>{}=;()\n]*[A-Za-zÀ-ž]{3,}[^<>{}=;()\n]*)\s*</g)) found.push(m[1].trim());
+  for (const m of code.matchAll(/^\s+([A-ZÀ-Ž][A-Za-zÀ-ž ,.']*[a-zà-ž.])\s*$/gm)) found.push(m[1]);
+  return found.filter((text) => /[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/.test(text) || wordLike(text));
+}
+
 describe('labels: every text a component writes comes from the labels', () => {
   const defaults = defaultTexts();
 
@@ -681,30 +701,14 @@ describe('labels: every text a component writes comes from the labels', () => {
     // What is legitimately fixed text in a component source: `file suffix: text`. Keep it empty if you can.
     // (The two entries are TypeScript generics that the `>...<` pattern mistakes for JSX text.)
     const allowed: string[] = ['Table/Table.tsx: extends Omit', 'Table/Table.tsx: ReturnType'];
-    // This scan sees: any word with Czech diacritics anywhere in code; and, as text a reader gets, a capitalised
-    // word or a phrase in JSX text, in the attributes aria-label / title / alt / placeholder / label, and in the
-    // default of a prop or variable named *Label / *Message / *Title / *Text. It cannot see a text assembled from
-    // variables, a lowercase single word in a plain object or array, or `content:` in CSS; the sentinel cases
-    // above cover what renders, this scan covers what no case renders.
-    const wordLike = (text: string) =>
-      /[a-zA-Zá-žÁ-Ž]{3,}/.test(text) && (/^[A-ZÁ-Ž]/.test(text) || /\s/.test(text)) && !/[.?&|=:;(){}[\]]/.test(text);
     const offenders: string[] = [];
     for (const [file, source] of Object.entries(sources)) {
       if (/\.(stories|test|fixtures)\./.test(file)) continue;
       if (file.includes('/KanoeCzContext/') || file.endsWith('layoutStoryParts.tsx')) continue;
       if (holders.some((h) => file.endsWith('/' + h))) continue;
-      const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
-      const found: string[] = [];
-      for (const line of code.match(/.*[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ].*/g) ?? []) found.push(line.trim());
-      for (const m of code.matchAll(/\b(?:aria-label|title|alt|placeholder|label)=(?:"([^"]*)"|'([^']*)')/g)) found.push(m[1] ?? m[2]);
-      for (const m of code.matchAll(/(?:Label|Message|Title|Text)\w*\s*(?:=|\?\?|\|\|)\s*(?:'([^']+)'|"([^"]+)")/g)) found.push(m[1] ?? m[2]);
-      for (const m of code.matchAll(/>\s*([^<>{}=;()\n]*[A-Za-zÀ-ž]{3,}[^<>{}=;()\n]*)\s*</g)) found.push(m[1].trim());
-      for (const m of code.matchAll(/^\s+([A-ZÀ-Ž][A-Za-zÀ-ž ,.']*[a-zà-ž.])\s*$/gm)) found.push(m[1]);
-      for (const text of found) {
+      for (const text of scanSource(source)) {
         const rel = file.replace('../components/', '');
-        if (/[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/.test(text) || wordLike(text)) {
-          if (!allowed.some((a) => a === `${rel}: ${text}`)) offenders.push(`${rel}: ${text}`);
-        }
+        if (!allowed.includes(`${rel}: ${text}`)) offenders.push(`${rel}: ${text}`);
       }
     }
     expect(Object.keys(sources).length).toBeGreaterThan(100);
@@ -712,13 +716,10 @@ describe('labels: every text a component writes comes from the labels', () => {
   });
 
   it('the scan finds ASCII-only Czech and English words in the places it looks at', () => {
-    // A guard of the guard: the same patterns on a made-up source.
+    // A guard of the guard: the scan function itself, on a made-up source.
     const code = `<button aria-label="Odebrat soubor">Smazat</button><i title='Close' /> const closeLabel = 'Zavrit';`;
-    const hits = [
-      ...code.matchAll(/\b(?:aria-label|title|alt|placeholder|label)=(?:"([^"]*)"|'([^']*)')/g),
-    ].map((m) => m[1] ?? m[2]);
-    expect(hits).toEqual(['Odebrat soubor', 'Close']);
-    expect([...code.matchAll(/>\s*([^<>{}=;()\n]*[A-Za-zÀ-ž]{3,}[^<>{}=;()\n]*)\s*</g)].map((m) => m[1].trim())).toContain('Smazat');
+    expect(scanSource(code)).toEqual(expect.arrayContaining(['Odebrat soubor', 'Close', 'Smazat', 'Zavrit']));
+    expect(scanSource('const a = 1; <div className="csk-x">{value}</div>')).toEqual([]);
   });
 });
 
@@ -825,6 +826,26 @@ describe('Pagination accessible names', () => {
 });
 
 describe('WeekendCalendar section codes', () => {
+  it('may be supplied partly; the defaults fill the gaps', () => {
+    render(
+      <LabelsProvider labels={{ weekendCalendar: { sections: { dv: 'WW' } } }}>
+        <WeekendCalendar
+          weekends={[
+            {
+              dates: 'D',
+              events: [
+                { id: 'a', section: 'dv', title: 'A' },
+                { id: 'b', section: 'ry', title: 'B' },
+              ],
+            },
+          ]}
+        />
+      </LabelsProvider>
+    );
+    expect(screen.getByText('WW')).toBeInTheDocument();
+    expect(screen.getByText('RY')).toBeInTheDocument();
+  });
+
   it('come from the labels', () => {
     render(
       <LabelsProvider labels={{ weekendCalendar: { sections: { dv: 'WW', ry: 'FS', vt: 'RK' } } }}>
