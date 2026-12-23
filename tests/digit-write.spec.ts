@@ -3,10 +3,10 @@ import { test, expect } from '@playwright/test';
 /**
  * Cost of one digit write, measured in a real Chromium trace: how many layout objects one write dirties and
  * how many layouts three writes in one frame cost. A digit write must not grow the layout work of the page
- * (it was 20 dirty objects of about 660 in the live page story when this was first measured: the chain from
- * the text to the document, since Blink's layout marks its container chain up to the root whatever `contain`
- * says; no candidate of containment, own layer or a digit layer over an invisible copy reduced it or the
- * median layout time).
+ * (it was 20 dirty objects of about 660 in the live page story, the whole chain from the text to the document,
+ * until the digits became a size- and layout-contained layer over an invisible in-flow copy: Blink needs size
+ * and layout containment together to make a layout root; containment on the inline element or on an ancestor
+ * did not shorten the chain).
  */
 test.describe('digit write cost', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'tracing is Chromium only');
@@ -27,7 +27,8 @@ test.describe('digit write cost', () => {
       const digits = [...document.querySelectorAll('.csk-running-time .csk-time-value')];
       for (let frame = 0; frame < 5; frame++) {
         digits.forEach((el, k) => {
-          (el.firstChild as Text).nodeValue = `${40 + k}.${frame}`;
+          // The digits live in a layer over the invisible copy that gives the box its size.
+          (el.querySelector('.csk-time-value__live')!.firstChild as Text).nodeValue = `${40 + k}.${frame}`;
         });
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
@@ -35,7 +36,10 @@ test.describe('digit write cost', () => {
     const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents as Array<{
       name: string;
       ph: string;
-      args: { beginData?: { dirtyObjects: number; totalObjects: number } };
+      args: {
+        beginData?: { dirtyObjects: number; totalObjects: number };
+        endData?: { layoutRoots: Array<{ nodeName: string }> };
+      };
     }>;
     const layouts = events.filter((e) => e.name === 'Layout' && e.ph === 'X');
 
@@ -43,9 +47,11 @@ test.describe('digit write cost', () => {
     expect(layouts.length).toBeLessThanOrEqual(5);
     expect(layouts.length).toBeGreaterThanOrEqual(1);
     for (const layout of layouts) {
-      const { dirtyObjects, totalObjects } = layout.args.beginData!;
-      expect(dirtyObjects).toBeLessThanOrEqual(40);
-      expect(dirtyObjects).toBeLessThan(totalObjects / 10);
+      const { dirtyObjects } = layout.args.beginData!;
+      // Each written digit layer is its own layout root (two objects: the layer and its text), so three writes
+      // dirty a handful of objects, and the root is not the document.
+      expect(dirtyObjects).toBeLessThanOrEqual(12);
+      for (const root of layout.args.endData!.layoutRoots) expect(root.nodeName).not.toBe('#document');
     }
   });
 });

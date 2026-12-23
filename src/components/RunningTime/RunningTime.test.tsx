@@ -377,9 +377,55 @@ describe('RunningTime writes a changed digit itself, without a React commit', ()
     const reference = render(<TimeValue value={46.1} precision={1} variant="running" />);
     const ours = container.querySelector('.csk-time-value')!;
     const theirs = reference.container.querySelector('.csk-time-value')!;
-    expect(ours.outerHTML).toBe(theirs.outerHTML);
+    expect(ours.className).toBe(theirs.className);
+    expect(ours.getAttribute('data-state')).toBe(theirs.getAttribute('data-state'));
+    expect(ours.textContent).toBe(theirs.textContent);
     act(() => clock.advance(500));
     expect(ours.textContent).toBe('46.6');
+  });
+
+  it('keeps an invisible copy of the digits in flow, wide as they are, and writes them into a layer over it', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container } = render(<RunningTime elapsedSeconds={9.9} receivedAt={T0} clock={clock} staleAfterSeconds={60} />);
+    const value = container.querySelector('.csk-time-value')!;
+    const live = value.querySelector('.csk-time-value__live')!;
+    // The copy is a pseudo-element's content: it is in no text of the page and no accessible name.
+    expect(value.getAttribute('data-pad')).toBe('0.0');
+    expect(live.textContent).toBe('9.9');
+    expect(value.textContent).toBe('9.9');
+    // The copy grows with the digit count, and only then.
+    act(() => clock.advance(100));
+    expect(live.textContent).toBe('10.0');
+    expect(value.getAttribute('data-pad')).toBe('00.0');
+    act(() => clock.advance(100));
+    expect(value.getAttribute('data-pad')).toBe('00.0');
+    expect(container.querySelector('.csk-time-value__live')).toBe(live);
+  });
+
+  it('pads the decimal alignment as its integer box is: three characters wide, right-aligned', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container } = render(
+      <RunningTime elapsedSeconds={9.9} receivedAt={T0} clock={clock} align="decimal" staleAfterSeconds={60} />
+    );
+    const value = container.querySelector('.csk-time-value')!;
+    expect(value.getAttribute('data-pad')).toBe('  0.0');
+    act(() => clock.advance(100));
+    expect(value.getAttribute('data-pad')).toBe(' 00.0');
+  });
+
+  it('writes the copy again when a render brings a different digit count, with the digits', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container, rerender } = render(
+      <RunningTime elapsedSeconds={99.9} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+    );
+    const value = container.querySelector('.csk-time-value')!;
+    expect(value.getAttribute('data-pad')).toBe('00.0');
+    rerender(<RunningTime elapsedSeconds={100} receivedAt={T0} clock={clock} staleAfterSeconds={60} />);
+    expect(value.getAttribute('data-pad')).toBe('000.0');
+    expect(value.textContent).toBe('100.0');
+    rerender(<RunningTime elapsedSeconds={5} receivedAt={T0} clock={clock} staleAfterSeconds={60} />);
+    expect(value.getAttribute('data-pad')).toBe('0.0');
+    expect(value.textContent).toBe('5.0');
   });
 
   it('shows the delivered value when a re-render equals what it showed before the ticks', () => {

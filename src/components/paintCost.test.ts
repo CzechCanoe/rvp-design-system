@@ -45,4 +45,17 @@ describe('paint cost of a page that repaints ten times a second', () => {
     expect(rule(runningTimeCss, '.csk-running-time')).toMatch(/font-variant-numeric:\s*tabular-nums/);
     expect(rule(onCourseRiderCss, '.csk-oncourse-rider')).toMatch(/font-variant-numeric:\s*tabular-nums/);
   });
+
+  it('the digits of a running time are a size- and layout-contained layer over an invisible in-flow copy', () => {
+    // Size and layout containment together make the layer a layout root: a written digit lays out only itself.
+    // The in-flow copy keeps the baseline, the width and the height exactly where the digits themselves had them.
+    const live = rule(runningTimeCss, '.csk-running-time .csk-time-value__live');
+    expect(live).toMatch(/position:\s*absolute/);
+    expect(live).toMatch(/inset:\s*0/);
+    expect(live).toMatch(/contain:\s*size layout/);
+    const copy = rule(runningTimeCss, '.csk-running-time .csk-time-value[data-pad]::before');
+    expect(copy).toMatch(/content:\s*attr\(data-pad\)/);
+    expect(copy).toMatch(/visibility:\s*hidden/);
+    expect(copy).toMatch(/white-space:\s*pre/);
+  });
 });
