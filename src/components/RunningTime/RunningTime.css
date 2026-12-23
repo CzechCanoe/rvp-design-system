@@ -8,9 +8,8 @@
   align-items: baseline;
   gap: var(--csk-space-2);
   white-space: nowrap;
-  /* A changed digit lays out only this box. Not `paint`: the stale underline sits below the box. */
-  contain: layout;
-  /* A changed digit never changes the width of the value. */
+  /* No `contain`: layout or paint containment drops the box's baseline (every row it sits in grows) and paint clips the stale underline. */
+  /* Digits of equal width: a changed digit does not change the width of the value, so nothing around it moves. */
   font-variant-numeric: tabular-nums;
 }
 

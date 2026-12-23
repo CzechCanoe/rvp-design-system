@@ -113,11 +113,13 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
     const decimal = align === 'decimal';
     const digitsRef = useRef<HTMLSpanElement>(null);
 
-    // After every commit the digits element shows what this render computed: the ticks below write it
-    // directly, so React's own idea of its content may be older than the page.
+    // After every commit the digits element shows the clock at the commit: the ticks below write it
+    // directly, so React's own idea of its content may be older than the page, and a render that was
+    // computed earlier must not put an older digit back.
     useIsomorphicLayoutEffect(() => {
-      if (digitsRef.current && Number.isFinite(display.seconds)) {
-        writeDigits(digitsRef.current, display.seconds, precision, decimal);
+      const now = runningDisplay(elapsedSeconds, receivedAt, clock.now(), staleAfterSeconds, precision);
+      if (digitsRef.current && Number.isFinite(now.seconds)) {
+        writeDigits(digitsRef.current, now.seconds, precision, decimal);
       }
     });
 
