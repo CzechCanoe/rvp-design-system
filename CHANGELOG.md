@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.2](https://github.com/CzechCanoe/rvp-design-system/compare/v2.3.1...v2.3.2) (2026-12-23)
+
+
+### Performance Improvements
+
+* write a running time's digits directly and redraw only the rider that changed ([#110](https://github.com/CzechCanoe/rvp-design-system/issues/110)) ([663f7f1](https://github.com/CzechCanoe/rvp-design-system/commit/663f7f103d83d5e2c7da1201f79e3bbabd065c61))
+
 ## [2.3.1](https://github.com/CzechCanoe/rvp-design-system/compare/v2.3.0...v2.3.1) (2026-12-23)
 
 
