@@ -4,6 +4,7 @@ import { useClock } from '../../clock/useClock';
 import { msUntilNextAgeChange } from './formatAge';
 import { useLabels } from '../../labels/context';
 import { DATA_AGE_LABELS } from '../../labels/base';
+import { useIsomorphicLayoutEffect } from '../../hooks';
 import { DataAgeVariantContext, type DataAgeVariant } from './DataAgeVariantContext';
 import './DataAge.css';
 
@@ -79,32 +80,6 @@ export const DataAge = forwardRef<HTMLSpanElement, DataAgeProps>(
     const hasData = receivedAt !== null && Number.isFinite(receivedAt);
     const [, setTick] = useState(0);
 
-    // Relative mode re-renders exactly when the shown age text changes. One timer stays armed while the
-    // receipt moves: a timer that is due sooner than the new text change just fires early and re-arms, so a
-    // consumer that stamps every frame does not install a timer per frame. Only a receipt that makes the
-    // text change sooner than the armed timer replaces it.
-    const armed = useRef<{ handle: ClockHandle; due: number; clock: Clock } | null>(null);
-    const cancel = useCallback(() => {
-      if (armed.current) armed.current.clock.clearTimeout(armed.current.handle);
-      armed.current = null;
-    }, []);
-    useEffect(() => cancel, [cancel]);
-    useEffect(() => {
-      if (mode !== 'relative' || !hasData) {
-        cancel();
-        return;
-      }
-      const now = clock.now();
-      const due = now + msUntilNextAgeChange(now - (receivedAt as number));
-      if (armed.current && armed.current.clock === clock && armed.current.due <= due) return;
-      cancel();
-      const handle = clock.setTimeout(() => {
-        armed.current = null;
-        setTick((n) => n + 1);
-      }, due - now);
-      armed.current = { handle, due, clock };
-    });
-
     const timeFormat = useMemo(
       () =>
         new Intl.DateTimeFormat(locale, {
@@ -132,6 +107,49 @@ export const DataAge = forwardRef<HTMLSpanElement, DataAgeProps>(
           : (formatAge ?? labels.age)(Math.max(0, clock.now() - at) / 1000);
     }
     const text = prefix ? `${prefix} ${value}` : value;
+
+    // Relative mode renders again exactly when the shown age text changes. One timer stays armed while the
+    // receipt moves: a timer due sooner than the new text change fires early, finds the text unchanged and
+    // only re-arms, with no render; so a consumer that stamps every frame installs about one timer a second
+    // and renders nothing for it. Only a receipt that makes the text change sooner replaces the armed timer.
+    const latest = useRef<{ receivedAt: number | null; age: (seconds: number) => string; shown: string }>({
+      receivedAt: null,
+      age: labels.age,
+      shown: value,
+    });
+    useIsomorphicLayoutEffect(() => {
+      latest.current = { receivedAt: hasData ? (receivedAt as number) : null, age: formatAge ?? labels.age, shown: value };
+    });
+    const armed = useRef<{ handle: ClockHandle; due: number; clock: Clock } | null>(null);
+    const cancel = useCallback(() => {
+      if (armed.current) armed.current.clock.clearTimeout(armed.current.handle);
+      armed.current = null;
+    }, []);
+    const schedule = useCallback(() => {
+      const l = latest.current;
+      if (l.receivedAt === null) {
+        cancel();
+        return;
+      }
+      const now = clock.now();
+      const due = now + msUntilNextAgeChange(now - l.receivedAt);
+      if (armed.current && armed.current.clock === clock && armed.current.due <= due) return;
+      cancel();
+      const handle = clock.setTimeout(() => {
+        armed.current = null;
+        const current = latest.current;
+        if (current.receivedAt === null) return;
+        const shown = current.age(Math.max(0, clock.now() - current.receivedAt) / 1000);
+        if (shown !== current.shown) setTick((n) => n + 1);
+        else schedule();
+      }, due - now);
+      armed.current = { handle, due, clock };
+    }, [clock, cancel]);
+    useEffect(() => cancel, [cancel]);
+    useEffect(() => {
+      if (mode !== 'relative' || !hasData) cancel();
+      else schedule();
+    });
 
     const connectionText = connection
       ? (connectionLabels?.[connection] ?? labels[connection])
