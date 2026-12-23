@@ -22,7 +22,7 @@ const meta = {
       description: {
         component:
           'Running time of an athlete on course. Ticks locally between deliveries only through the injected `Clock` ' +
-          '(`clock.requestFrame`), snaps to every new value (`elapsedSeconds` + `receivedAt`), and ' +
+          '(`clock.setTimeout`, one timer per shown change), snaps to every new value (`elapsedSeconds` + `receivedAt`), and ' +
           `${RUNNING_STALE_AFTER_SECONDS} s after receipt (measured with \`clock.now()\`) freezes and shows the value as stale ` +
           'with its age (`DataAge`). `receivedAt` is `clock.now()` at the moment the application received the value, ' +
           'never the server\'s `observedAt`. The clock comes from the `clock` prop, else the nearest `ClockProvider`, ' +

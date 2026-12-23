@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
+import { TimeValue } from '../TimeValue';
 import { RunningTime, type RunningTimeProps } from './RunningTime';
-import { RUNNING_STALE_AFTER_SECONDS } from './runningDisplay';
+import { RUNNING_STALE_AFTER_SECONDS, runningDisplay } from './runningDisplay';
 import { ClockProvider } from '../../clock/ClockProvider';
-import { createTestClock } from '../../clock/testClock';
+import { createTestClock, type TestClock } from '../../clock/testClock';
 import { spyOnRealTime } from '../../test/realTimeSpy';
 
 /** 2026-10-04 14:32:10 Europe/Prague, a stated non-zero clock offset. */
@@ -16,11 +17,10 @@ function setup(props: Partial<RunningTimeProps> = {}) {
   const root = () => utils.container.querySelector<HTMLElement>('.csk-running-time')!;
   const value = () => utils.container.querySelector('.csk-time-value')!.textContent;
   const age = () => utils.container.querySelector('.csk-data-age')?.textContent ?? null;
-  /** Advances the clock by `ms` and runs one frame, as a browser would. */
+  /** Advances the clock by `ms`; the timers that fall due run on the way, as in a browser. */
   const tick = (ms: number) =>
     act(() => {
       clock.advance(ms);
-      clock.flushFrames();
     });
   const deliver = (next: Partial<RunningTimeProps>) =>
     utils.rerender(<RunningTime {...base} receivedAt={clock.now()} {...next} />);
@@ -33,10 +33,11 @@ describe('RunningTime', () => {
     expect(value()).toBe('46.1');
     expect(root()).toHaveAttribute('role', 'timer');
     expect(root().querySelector('.csk-time-value')).toHaveClass('csk-time-value--running');
-    expect(clock.pendingFrames()).toBe(1);
+    expect(clock.pendingTimers()).toBe(1);
+    expect(clock.pendingFrames()).toBe(0);
   });
 
-  it('ticks locally through clock.requestFrame', () => {
+  it('ticks locally through clock.setTimeout', () => {
     const { value, tick } = setup();
     tick(400);
     expect(value()).toBe('46.5');
@@ -46,14 +47,14 @@ describe('RunningTime', () => {
     expect(value()).toBe('48.1');
   });
 
-  it('does not tick without frames, even when time moves', () => {
+  it('changes the digits only when its timer runs, not when the clock merely reads later', () => {
     const { value, clock } = setup();
-    act(() => clock.advance(1_000));
+    expect(clock.now()).toBe(T0);
     expect(value()).toBe('46.1');
-    act(() => {
-      clock.flushFrames();
-    });
-    expect(value()).toBe('47.1');
+    act(() => clock.advance(99));
+    expect(value()).toBe('46.1');
+    act(() => clock.advance(1));
+    expect(value()).toBe('46.2');
   });
 
   it(`freezes ${RUNNING_STALE_AFTER_SECONDS} s after receipt and shows stale with its age`, () => {
@@ -68,12 +69,13 @@ describe('RunningTime', () => {
     expect(root()).toHaveClass('csk-running-time--stale');
     expect(root().querySelector('.csk-time-value')).toHaveClass('csk-time-value--stale');
     expect(age()).toBe('před 3 s');
-    expect(clock.pendingFrames()).toBe(0);
+    // Only the age text keeps a timer (its own, once a second); the digits arm nothing.
+    expect(clock.pendingTimers()).toBe(1);
 
     tick(5_000);
     expect(value()).toBe('49.1');
     expect(age()).toBe('před 8 s');
-    expect(clock.pendingFrames()).toBe(0);
+    expect(clock.pendingTimers()).toBe(1);
   });
 
   it('unfreezes and snaps on a new value', () => {
@@ -84,7 +86,7 @@ describe('RunningTime', () => {
     deliver({ elapsedSeconds: 57.3 });
     expect(value()).toBe('57.3');
     expect(root()).not.toHaveClass('csk-running-time--stale');
-    expect(clock.pendingFrames()).toBe(1);
+    expect(clock.pendingTimers()).toBe(1);
     tick(500);
     expect(value()).toBe('57.8');
   });
@@ -111,7 +113,7 @@ describe('RunningTime', () => {
     expect(root()).toHaveClass('csk-running-time--stale');
     expect(value()).toBe('49.1');
     expect(age()).toBe('před 5 s');
-    expect(clock.pendingFrames()).toBe(0);
+    expect(clock.pendingTimers()).toBe(1);
   });
 
   it('respects staleAfterSeconds, precision and showAge', () => {
@@ -124,11 +126,11 @@ describe('RunningTime', () => {
     expect(age()).toBeNull();
   });
 
-  it('cancels its frame on unmount', () => {
+  it('cancels its timer on unmount', () => {
     const { clock, unmount } = setup();
-    expect(clock.pendingFrames()).toBe(1);
+    expect(clock.pendingTimers()).toBe(1);
     unmount();
-    expect(clock.pendingFrames()).toBe(0);
+    expect(clock.pendingTimers()).toBe(0);
   });
 
   it('takes the clock from ClockProvider when no prop is given', () => {
@@ -140,9 +142,193 @@ describe('RunningTime', () => {
     );
     act(() => {
       clock.advance(1_500);
-      clock.flushFrames();
     });
     expect(container.querySelector('.csk-time-value')?.textContent).toBe('11.5');
+  });
+});
+
+/** What a viewer sees at clock time `now`: the display rule applied to the props, floored to the precision. */
+const shownAt = (
+  elapsedSeconds: number,
+  receivedAt: number,
+  now: number,
+  staleAfterSeconds: number,
+  precision: 1 | 2
+) => runningDisplay(elapsedSeconds, receivedAt, now, staleAfterSeconds, precision).seconds.toFixed(precision);
+
+describe('RunningTime shows the same digits at the same moments as a per-frame check would', () => {
+  const cases: Array<{ name: string; elapsedSeconds: number; precision: 1 | 2; staleAfterSeconds: number; lateBy: number }> = [
+    { name: 'one decimal', elapsedSeconds: 46.1, precision: 1, staleAfterSeconds: 3, lateBy: 0 },
+    { name: 'a value on binary noise (46.3)', elapsedSeconds: 46.3, precision: 1, staleAfterSeconds: 3, lateBy: 0 },
+    { name: 'two decimals', elapsedSeconds: 46.1, precision: 2, staleAfterSeconds: 1, lateBy: 0 },
+    { name: 'a fraction between two digits', elapsedSeconds: 12.347, precision: 1, staleAfterSeconds: 3, lateBy: 0 },
+    { name: 'timers that run 7 ms late', elapsedSeconds: 46.1, precision: 1, staleAfterSeconds: 3, lateBy: 7 },
+  ];
+
+  it.each(cases)('$name: every millisecond of the run', ({ elapsedSeconds, precision, staleAfterSeconds, lateBy }) => {
+    const inner = createTestClock({ now: T0 });
+    const clock: TestClock = { ...inner, setTimeout: (fn, ms) => inner.setTimeout(fn, ms + lateBy) };
+    const { container } = render(
+      <RunningTime
+        elapsedSeconds={elapsedSeconds}
+        receivedAt={T0}
+        clock={clock}
+        precision={precision}
+        staleAfterSeconds={staleAfterSeconds}
+      />
+    );
+    const shown = () => container.querySelector('.csk-time-value')!.textContent;
+    const total = (staleAfterSeconds + 1) * 1000;
+    for (let ms = 1; ms <= total; ms++) {
+      act(() => inner.advance(1));
+      // A timer that runs late may leave the previous digit up for at most that long.
+      const expectedNow = shownAt(elapsedSeconds, T0, T0 + ms, staleAfterSeconds, precision);
+      const expectedBefore = shownAt(elapsedSeconds, T0, T0 + ms - lateBy, staleAfterSeconds, precision);
+      expect([expectedNow, expectedBefore]).toContain(shown());
+      if (ms % 100 === 50) expect(shown()).toBe(expectedNow);
+    }
+    expect(shown()).toBe(shownAt(elapsedSeconds, T0, T0 + total, staleAfterSeconds, precision));
+  });
+
+  it('shows the digit change at its own instant when the clock runs on time', () => {
+    const inner = createTestClock({ now: T0 });
+    const { container } = render(<RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={inner} />);
+    const shown = () => container.querySelector('.csk-time-value')!.textContent;
+    const changes: Array<[number, string | null]> = [];
+    let last = shown();
+    for (let ms = 1; ms <= 1_000; ms++) {
+      act(() => inner.advance(1));
+      if (shown() !== last) {
+        last = shown();
+        changes.push([ms, last]);
+      }
+    }
+    expect(changes.map(([ms]) => ms)).toEqual([100, 200, 300, 400, 500, 600, 700, 800, 900, 1_000]);
+    expect(changes[changes.length - 1][1]).toBe('47.1');
+  });
+
+  it('starts counting at receipt when the clock reads earlier than receipt', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container } = render(<RunningTime elapsedSeconds={5} receivedAt={T0 + 250} clock={clock} />);
+    const shown = () => container.querySelector('.csk-time-value')!.textContent;
+    act(() => clock.advance(250 + 99));
+    expect(shown()).toBe('5.0');
+    act(() => clock.advance(1));
+    expect(shown()).toBe('5.1');
+  });
+});
+
+describe('RunningTime does not keep the page busy', () => {
+  /** A clock that counts every callback a component asks it for. */
+  function countingClock() {
+    const inner = createTestClock({ now: T0 });
+    const counts = { timeouts: 0, frames: 0 };
+    const clock: TestClock = {
+      ...inner,
+      setTimeout: (fn, ms) => {
+        counts.timeouts++;
+        return inner.setTimeout(fn, ms);
+      },
+      requestFrame: (fn) => {
+        counts.frames++;
+        return inner.requestFrame(fn);
+      },
+    };
+    return { clock, inner, counts };
+  }
+
+  /** Runs the clock in `stepMs` steps, each its own React batch, as separate browser timer tasks are. */
+  const run = (inner: TestClock, ms: number, stepMs = 5) => {
+    for (let done = 0; done < ms; done += stepMs) act(() => inner.advance(stepMs));
+  };
+
+  it.each([
+    [1, 10],
+    [2, 100],
+  ] as const)('schedules at most %i-decimal changes per second: %i timers, no frames', (precision, perSecond) => {
+    const { clock, inner, counts } = countingClock();
+    render(<RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} precision={precision} staleAfterSeconds={60} />);
+    run(inner, 1_000);
+    expect(counts.frames).toBe(0);
+    // One timer per shown change, plus the one armed at mount.
+    expect(counts.timeouts).toBeLessThanOrEqual(perSecond + 1);
+    expect(counts.timeouts).toBeGreaterThanOrEqual(perSecond);
+  });
+
+  it('schedules nothing once frozen, however long the page stays open', () => {
+    const { clock, inner, counts } = countingClock();
+    render(<RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} showAge={false} />);
+    run(inner, 3_000);
+    const armed = counts.timeouts;
+    expect(inner.pendingTimers()).toBe(0);
+    run(inner, 60_000, 1_000);
+    expect(counts.timeouts).toBe(armed);
+    expect(counts.frames).toBe(0);
+  });
+
+  it('arms nothing at all for a value that is stale on arrival', () => {
+    const { clock, counts } = countingClock();
+    render(<RunningTime elapsedSeconds={10} receivedAt={T0 - 10_000} clock={clock} showAge={false} />);
+    expect(counts.timeouts).toBe(0);
+    expect(counts.frames).toBe(0);
+  });
+
+  it.each([NaN, Infinity, -Infinity])(
+    'arms nothing for a delivered value of %s and shows what TimeValue shows for it, instead of looping on 0 ms timers',
+    (bad) => {
+      const { clock, inner, counts } = countingClock();
+      const { container } = render(<RunningTime elapsedSeconds={bad} receivedAt={T0} clock={clock} />);
+      const reference = render(<TimeValue value={bad} precision={1} variant="running" />);
+      const shown = container.querySelector('.csk-time-value')!.textContent;
+      expect(shown).toBe(reference.container.querySelector('.csk-time-value')!.textContent);
+      run(inner, 1_000);
+      expect(counts.timeouts).toBe(0);
+      expect(counts.frames).toBe(0);
+      expect(inner.pendingTimers()).toBe(0);
+    }
+  );
+
+  it('keeps one timer after a change of props, not one per delivery', () => {
+    const { clock, inner } = countingClock();
+    const { rerender } = render(<RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} />);
+    for (let i = 1; i <= 5; i++) {
+      act(() => inner.advance(130));
+      rerender(<RunningTime elapsedSeconds={10 + i} receivedAt={inner.now()} clock={clock} />);
+      expect(inner.pendingTimers()).toBe(1);
+    }
+    rerender(<RunningTime elapsedSeconds={20} receivedAt={inner.now()} clock={clock} precision={2} />);
+    expect(inner.pendingTimers()).toBe(1);
+    act(() => inner.advance(10));
+    expect(document.querySelector('.csk-time-value')!.textContent).toBe('20.01');
+  });
+
+  it('stops while the page is hidden and catches up when it is visible again', () => {
+    const { clock, inner } = countingClock();
+    let visibility: DocumentVisibilityState = 'visible';
+    const spy = vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    try {
+      const { container } = render(<RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} staleAfterSeconds={60} />);
+      const shown = () => container.querySelector('.csk-time-value')!.textContent;
+      act(() => inner.advance(300));
+      expect(shown()).toBe('10.3');
+
+      visibility = 'hidden';
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(inner.pendingTimers()).toBe(0);
+      act(() => inner.advance(5_000));
+      expect(inner.pendingTimers()).toBe(0);
+
+      visibility = 'visible';
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(shown()).toBe('15.3');
+      expect(inner.pendingTimers()).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

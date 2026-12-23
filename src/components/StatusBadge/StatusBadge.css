@@ -94,6 +94,8 @@
   border-radius: 50%;
   background: var(--csk-color-text-on-fill);
   animation: csk-status-badge-pulse 1.6s ease-in-out infinite;
+  /* Own layer: the pulse runs on the compositor instead of repainting the page every frame. */
+  will-change: opacity;
 }
 
 @keyframes csk-status-badge-pulse {
@@ -109,5 +111,6 @@
 @media (prefers-reduced-motion: reduce) {
   .csk-status-badge__dot {
     animation: none;
+    will-change: auto;
   }
 }

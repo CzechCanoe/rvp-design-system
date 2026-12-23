@@ -49,6 +49,8 @@
 /* Pulse animation - opacity fade */
 .csk-skeleton--pulse {
   animation: csk-skeleton-pulse 1.5s ease-in-out infinite;
+  /* Own layer: the pulse runs on the compositor instead of repainting the page every frame. */
+  will-change: opacity;
 }
 
 @keyframes csk-skeleton-pulse {
