@@ -12,3 +12,6 @@ export function getDefaultClock(): Clock {
   if (!defaultClock) defaultClock = createBrowserClock();
   return defaultClock;
 }
+
+/** `ClockProvider alignRunningTimes`: every running time below writes on one shared tick. Off by default. */
+export const AlignRunningTimesContext = createContext(false);
