@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
+import { TimeValue } from '../TimeValue';
 import { RunningTime, type RunningTimeProps } from './RunningTime';
 import { RUNNING_STALE_AFTER_SECONDS, runningDisplay } from './runningDisplay';
 import { ClockProvider } from '../../clock/ClockProvider';
@@ -271,6 +272,21 @@ describe('RunningTime does not keep the page busy', () => {
     expect(counts.timeouts).toBe(0);
     expect(counts.frames).toBe(0);
   });
+
+  it.each([NaN, Infinity, -Infinity])(
+    'arms nothing for a delivered value of %s and shows what TimeValue shows for it, instead of looping on 0 ms timers',
+    (bad) => {
+      const { clock, inner, counts } = countingClock();
+      const { container } = render(<RunningTime elapsedSeconds={bad} receivedAt={T0} clock={clock} />);
+      const reference = render(<TimeValue value={bad} precision={1} variant="running" />);
+      const shown = container.querySelector('.csk-time-value')!.textContent;
+      expect(shown).toBe(reference.container.querySelector('.csk-time-value')!.textContent);
+      run(inner, 1_000);
+      expect(counts.timeouts).toBe(0);
+      expect(counts.frames).toBe(0);
+      expect(inner.pendingTimers()).toBe(0);
+    }
+  );
 
   it('keeps one timer after a change of props, not one per delivery', () => {
     const { clock, inner } = countingClock();
