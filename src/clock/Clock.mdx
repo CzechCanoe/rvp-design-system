@@ -58,7 +58,7 @@ skutečné `requestAnimationFrame`.
 - **Sdílený tik (volitelný, výchozí vypnuto):** `<ClockProvider clock={clock} alignRunningTimes>`. Všechny
   `RunningTime` pod ním zapisují číslice společně v jednom snímku na krok své `precision` (0,1 s při jednom
   desetinném místě) a každý ukazuje hodnotu okamžiku tiku, takže číslice se může změnit až o jeden krok později
-  než bez volby (až o 0,1 s). Tři jezdci tak stojí jeden snímek na krok místo tří. Bez volby se nic nemění.
+  než bez volby (až o 0,1 s); i zmrznutí (stale) se projeví nejpozději v následujícím kroku. Tři jezdci tak stojí jeden snímek na krok místo tří. Bez volby se nic nemění.
 - **`RunningTime` mrzne:** `RUNNING_STALE_AFTER_SECONDS` = 3 s od příjmu (prop `staleAfterSeconds`), nejpozději
   v prvním snímku po termínu.
 - **Zmrzlá hodnota:** zůstane na `elapsedSeconds + 3 s` (bez skoku zpět), varianta `stale` + stáří z `DataAge`;

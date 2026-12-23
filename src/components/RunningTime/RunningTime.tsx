@@ -178,8 +178,13 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
         cancel();
         armed.current = { handle: clock.setTimeout(tickDigits, delay), due, clock };
       };
+      // The clock may have moved since the commit wrote the digits: write what it shows now, then arm from it,
+      // so a boundary crossed in between is neither shown late nor skipped.
       const now = clock.now();
       const current = runningDisplay(elapsedSeconds, receivedAt, now, staleAfterSeconds, precision);
+      if (digitsRef.current && Number.isFinite(current.seconds)) {
+        writeDigits(digitsRef.current, current.seconds, precision, decimal);
+      }
       arm(current.seconds, now);
     }, [clock, elapsedSeconds, receivedAt, staleAfterSeconds, precision, stale, visible, shared, decimal, cancel]);
 
