@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/CzechCanoe/rvp-design-system/compare/v2.3.2...v2.4.0) (2026-12-23)
+
+
+### Features
+
+* fewer timers for a data age and a running time, and an opt-in shared tick ([#113](https://github.com/CzechCanoe/rvp-design-system/issues/113)) ([8598c1b](https://github.com/CzechCanoe/rvp-design-system/commit/8598c1be62948052049e5ba17ef784bb319af15f))
+
 ## [2.3.2](https://github.com/CzechCanoe/rvp-design-system/compare/v2.3.1...v2.3.2) (2026-12-23)
 
 
