@@ -8,6 +8,10 @@
   align-items: baseline;
   gap: var(--csk-space-2);
   white-space: nowrap;
+  /* A changed digit lays out only this box. Not `paint`: the stale underline sits below the box. */
+  contain: layout;
+  /* A changed digit never changes the width of the value. */
+  font-variant-numeric: tabular-nums;
 }
 
 .csk-running-time__age {

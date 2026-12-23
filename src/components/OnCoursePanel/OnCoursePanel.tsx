@@ -1,4 +1,4 @@
-import { forwardRef, useId, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, memo, useId, type HTMLAttributes, type ReactNode } from 'react';
 import type { Clock } from '../../clock/Clock';
 import { Badge } from '../Badge';
 import { DataAge } from '../DataAge';
@@ -7,6 +7,7 @@ import { TimeValue } from '../TimeValue';
 import type { ObservedNumber } from '../ResultsTable';
 import { OnCourseRider, type OnCourseRiderProps } from './OnCourseRider';
 import { useLabels } from '../../labels/context';
+import { samePropsByValue } from './sameValue';
 import './OnCoursePanel.css';
 
 /** A rider as the application delivers it; `stale` and `clock` come from the panel. */
@@ -56,10 +57,21 @@ export interface OnCoursePanelProps extends Omit<HTMLAttributes<HTMLElement>, 'c
 }
 
 /**
+ * A rider redraws only when its own props change by value (see `sameValue`), so a consumer that
+ * rebuilds equal rider objects on every frame, and a tick of another rider's time, cost nothing here.
+ */
+const MemoOnCourseRider = memo(OnCourseRider, samePropsByValue);
+
+/**
  * Athletes currently on course, always above the results. Mobile: a list;
  * from 640 px of its own width: three columns (container query). Never hides
  * a rider: more riders make the panel taller. Without riders it renders
  * nothing; when the data stops it stays and turns stale.
+ *
+ * A rider redraws only when its own data changed, compared by value: plain objects and arrays
+ * (`time`, `finish`, `gates`, `timeToBeat`, `labels`) may be rebuilt on every frame. A function prop
+ * (`onClick`) or a React element (`secondary`) is compared by identity, so keep those stable (a
+ * string for `secondary`) or the rider redraws with each frame.
  */
 export const OnCoursePanel = forwardRef<HTMLElement, OnCoursePanelProps>(
   (
@@ -141,7 +153,7 @@ export const OnCoursePanel = forwardRef<HTMLElement, OnCoursePanelProps>(
           <ul className="csk-oncourse-panel__riders">
             {riders.map(({ riderKey, ...rider }) => (
               <li key={riderKey ?? rider.bib} className="csk-oncourse-panel__item">
-                <OnCourseRider {...rider} stale={stale} clock={clock} />
+                <MemoOnCourseRider {...rider} stale={stale} clock={clock} />
               </li>
             ))}
           </ul>
