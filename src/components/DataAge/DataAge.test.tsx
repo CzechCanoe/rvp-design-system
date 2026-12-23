@@ -95,6 +95,46 @@ describe('DataAge', () => {
   });
 });
 
+describe('DataAge arms a timer only when its text is due to change', () => {
+  it('does not install a timer for each render with a newer receivedAt', () => {
+    const inner = createTestClock({ now: T0 });
+    let installs = 0;
+    const clock = { ...inner, setTimeout: (fn: () => void, ms: number) => (installs++, inner.setTimeout(fn, ms)) };
+    const { container, rerender } = render(<DataAge receivedAt={T0} clock={clock} />);
+    // A consumer that stamps every frame: a new receivedAt 25 times a second, each a little later.
+    for (let i = 1; i <= 25; i++) {
+      act(() => inner.advance(40));
+      rerender(<DataAge receivedAt={inner.now()} clock={clock} />);
+    }
+    expect(installs).toBeLessThanOrEqual(2);
+    expect(container.querySelector('.csk-data-age')).toHaveTextContent('právě teď');
+    expect(inner.pendingTimers()).toBe(1);
+  });
+
+  it('still changes its text at the right moment after the receipt moves back in time', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container, rerender } = render(<DataAge receivedAt={T0} clock={clock} />);
+    rerender(<DataAge receivedAt={T0 - 5_500} clock={clock} />);
+    expect(container.querySelector('.csk-data-age')).toHaveTextContent('před 5 s');
+    act(() => clock.advance(499));
+    expect(container.querySelector('.csk-data-age')).toHaveTextContent('před 5 s');
+    act(() => clock.advance(1));
+    expect(container.querySelector('.csk-data-age')).toHaveTextContent('před 6 s');
+    expect(clock.pendingTimers()).toBe(1);
+  });
+
+  it('keeps exactly one timer when switched off, on again or unmounted', () => {
+    const clock = createTestClock({ now: T0 });
+    const { rerender, unmount } = render(<DataAge receivedAt={T0} clock={clock} />);
+    rerender(<DataAge receivedAt={T0} clock={clock} mode="absolute" />);
+    expect(clock.pendingTimers()).toBe(0);
+    rerender(<DataAge receivedAt={T0} clock={clock} />);
+    expect(clock.pendingTimers()).toBe(1);
+    unmount();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+});
+
 describe('DataAge offline (#84.8)', () => {
   it('offline has its own state class and dot, reconnecting keeps its own (colours: tests/time-components.spec.ts)', () => {
     const clock = createTestClock({ now: T0 + 42_000 });

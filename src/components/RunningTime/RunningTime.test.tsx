@@ -429,6 +429,213 @@ describe('RunningTime writes a changed digit itself, without a React commit', ()
   });
 });
 
+describe('RunningTime does not tear down its timer for a delivery on the same course', () => {
+  /** A clock that counts the timers installed on it. */
+  function counting() {
+    const inner = createTestClock({ now: T0 });
+    const counts = { installs: 0 };
+    const clock: TestClock = {
+      ...inner,
+      setTimeout: (fn, ms) => {
+        counts.installs++;
+        return inner.setTimeout(fn, ms);
+      },
+    };
+    return { inner, clock, counts };
+  }
+
+  it('adds no timer when the parent re-renders with a delivery that continues the same running time', () => {
+    const quiet = counting();
+    render(<RunningTime elapsedSeconds={10} receivedAt={T0} clock={quiet.clock} staleAfterSeconds={60} />);
+    for (let i = 0; i < 40; i++) act(() => quiet.inner.advance(25));
+
+    const busy = counting();
+    const { rerender } = render(
+      <RunningTime elapsedSeconds={10} receivedAt={T0} clock={busy.clock} staleAfterSeconds={60} />
+    );
+    for (let i = 0; i < 40; i++) {
+      act(() => busy.inner.advance(25));
+      // The same running time delivered again: the value moved on by exactly the time since the first receipt.
+      const since = busy.inner.now() - T0;
+      rerender(
+        <RunningTime
+          elapsedSeconds={10 + since / 1000}
+          receivedAt={busy.inner.now()}
+          clock={busy.clock}
+          staleAfterSeconds={60}
+        />
+      );
+    }
+    expect(busy.counts.installs).toBe(quiet.counts.installs);
+    expect(busy.inner.pendingTimers()).toBe(1);
+  });
+
+  it('still snaps and ticks on time after a delivery that is on another course', () => {
+    const { inner, clock } = counting();
+    const { container, rerender } = render(
+      <RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+    );
+    act(() => inner.advance(130));
+    rerender(<RunningTime elapsedSeconds={20.05} receivedAt={inner.now()} clock={clock} staleAfterSeconds={60} />);
+    const shown = () => container.querySelector('.csk-time-value')!.textContent;
+    expect(shown()).toBe('20.0');
+    act(() => inner.advance(49));
+    expect(shown()).toBe('20.0');
+    act(() => inner.advance(1));
+    expect(shown()).toBe('20.1');
+    expect(inner.pendingTimers()).toBe(1);
+  });
+
+  it('turns stale at the moment of the newest receipt, not of an earlier one', () => {
+    const { inner, clock } = counting();
+    const { container, rerender } = render(<RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} />);
+    act(() => inner.advance(2_000));
+    rerender(<RunningTime elapsedSeconds={12} receivedAt={T0 + 2_000} clock={clock} />);
+    act(() => inner.advance(1_500));
+    expect(container.querySelector('.csk-running-time--stale')).toBeNull();
+    act(() => inner.advance(1_500));
+    expect(container.querySelector('.csk-running-time--stale')).not.toBeNull();
+  });
+});
+
+describe('RunningTime on a shared tick (opt-in)', () => {
+  /** Three riders at different phases of the same step. */
+  const phases = [0, 30, 70];
+  const tree = (clock: TestClock, align: boolean, count = 3) => (
+    <ClockProvider clock={clock} alignRunningTimes={align}>
+      {phases.slice(0, count).map((phase, i) => (
+        <RunningTime key={i} elapsedSeconds={10 + i} receivedAt={T0 - phase} staleAfterSeconds={60} />
+      ))}
+    </ClockProvider>
+  );
+  const texts = (container: HTMLElement) =>
+    [...container.querySelectorAll('.csk-time-value')].map((el) => el.textContent);
+  const expectedAt = (tickInstant: number) =>
+    phases.map((phase, i) => shownAt(10 + i, T0 - phase, tickInstant, 60, 1));
+
+  /** A test clock that counts the frames asked for. */
+  function framesCounting() {
+    const inner = createTestClock({ now: T0 });
+    const counts = { frames: 0 };
+    const clock: TestClock = {
+      ...inner,
+      requestFrame: (fn) => {
+        counts.frames++;
+        return inner.requestFrame(fn);
+      },
+    };
+    return { inner, clock, counts };
+  }
+
+  it('is off unless asked for: every instance writes at its own instant', () => {
+    const { inner, clock, counts } = framesCounting();
+    const { container } = render(tree(clock, false));
+    for (let ms = 1; ms <= 300; ms++) {
+      act(() => inner.advance(1));
+      expect(texts(container)).toEqual(phases.map((phase, i) => shownAt(10 + i, T0 - phase, T0 + ms, 60, 1)));
+    }
+    expect(counts.frames).toBe(0);
+  });
+
+  it('writes all instances in one frame per step, each showing the value of the tick instant', () => {
+    const { inner, clock, counts } = framesCounting();
+    const { container } = render(tree(clock, true));
+    expect(texts(container)).toEqual(expectedAt(T0));
+    for (let step = 1; step <= 10; step++) {
+      act(() => inner.advance(100));
+      // The step has come, the write waits for the frame.
+      expect(inner.pendingFrames()).toBe(1);
+      act(() => {
+        inner.flushFrames();
+      });
+      expect(texts(container)).toEqual(expectedAt(T0 + step * 100));
+    }
+    // One frame per step, not one per rider.
+    expect(counts.frames).toBe(10);
+  });
+
+  it('shows the value of the last tick instant between two steps, up to one step late', () => {
+    const { inner, clock } = framesCounting();
+    const { container } = render(tree(clock, true));
+    act(() => inner.advance(100));
+    act(() => {
+      inner.flushFrames();
+    });
+    act(() => inner.advance(99));
+    act(() => {
+      inner.flushFrames();
+    });
+    expect(texts(container)).toEqual(expectedAt(T0 + 100));
+  });
+
+  it('starts at the tick instant of the moment it mounts', () => {
+    const { inner, clock } = framesCounting();
+    act(() => inner.advance(250));
+    const { container } = render(tree(clock, true));
+    expect(texts(container)).toEqual(expectedAt(T0 + 200));
+  });
+
+  it('arms nothing for a frozen value and stops with the last instance', () => {
+    const { inner, clock } = framesCounting();
+    const { unmount } = render(tree(clock, true));
+    expect(inner.pendingTimers()).toBe(1);
+    unmount();
+    expect(inner.pendingTimers()).toBe(0);
+    expect(inner.pendingFrames()).toBe(0);
+
+    const frozen = render(
+      <ClockProvider clock={clock} alignRunningTimes>
+        <RunningTime elapsedSeconds={10} receivedAt={clock.now() - 10_000} showAge={false} />
+      </ClockProvider>
+    );
+    expect(inner.pendingTimers()).toBe(0);
+    frozen.unmount();
+  });
+
+  it('turns stale in the frame after its stale instant and then leaves the tick', () => {
+    const { inner, clock } = framesCounting();
+    const { container } = render(
+      <ClockProvider clock={clock} alignRunningTimes>
+        <RunningTime elapsedSeconds={10} receivedAt={T0} showAge={false} />
+      </ClockProvider>
+    );
+    for (let i = 0; i < 30; i++) {
+      act(() => inner.advance(100));
+      act(() => {
+        inner.flushFrames();
+      });
+    }
+    expect(container.querySelector('.csk-running-time--stale')).not.toBeNull();
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('13.0');
+    expect(inner.pendingTimers()).toBe(0);
+    expect(inner.pendingFrames()).toBe(0);
+  });
+
+  it('a new delivery snaps to the tick instant and keeps ticking in the shared frame', () => {
+    const { inner, clock } = framesCounting();
+    const wrap = (elapsed: number, at: number) => (
+      <ClockProvider clock={clock} alignRunningTimes>
+        <RunningTime elapsedSeconds={elapsed} receivedAt={at} staleAfterSeconds={60} />
+      </ClockProvider>
+    );
+    const { container, rerender } = render(wrap(10, T0));
+    act(() => inner.advance(250));
+    rerender(wrap(30, inner.now()));
+    // Received at +250 ms, the tick instant is +200 ms: before the receipt, so the delivered value stands.
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('30.0');
+    act(() => inner.advance(50));
+    act(() => {
+      inner.flushFrames();
+    });
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('30.0');
+    act(() => inner.advance(100));
+    act(() => {
+      inner.flushFrames();
+    });
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('30.1');
+  });
+});
+
 describe('RunningTime and real time', () => {
   let spy: ReturnType<typeof spyOnRealTime> | undefined;
   afterEach(() => spy?.restore());
