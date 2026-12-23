@@ -31,3 +31,23 @@
   white-space: nowrap;
   border: 0;
 }
+
+/*
+ * The digits are written into a layer over an invisible copy of themselves (`data-pad`, zeros as wide as the digits).
+ * The copy is in flow: it gives the box its width, its height and its baseline exactly as the digits did, and it
+ * changes only when the digit count does. The layer is size- and layout-contained and fills the copy's box, so
+ * Blink makes it a layout root: a written digit lays out the layer and nothing else, not the page. Containment on
+ * the inline element itself, or on an ancestor, did not do it: it dropped the baseline or left the chain to the
+ * document. The copy is pseudo-element content: it is no text of the page and no accessible name.
+ */
+.csk-running-time .csk-time-value[data-pad]::before {
+  content: attr(data-pad);
+  visibility: hidden;
+  white-space: pre;
+}
+
+.csk-running-time .csk-time-value__live {
+  position: absolute;
+  inset: 0;
+  contain: size layout;
+}

@@ -38,12 +38,27 @@ export interface RunningTimeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 
   staleLabel?: string;
 }
 
-/** The digits as `TimeValue` draws them. Only a sign, digits and a dot, so it is safe as markup. */
+/**
+ * The text of the invisible in-flow copy: as wide as the digits, with every digit a zero (digits are tabular, so
+ * any digit is as wide as a zero). With the decimal alignment the integer part is right-aligned in three
+ * characters, as its box is.
+ */
+function padText(seconds: number, precision: TimeValuePrecision, decimal: boolean): string {
+  const { sign, int, frac } = formatTimeParts(seconds, precision, false);
+  const whole = decimal ? `${sign}${int}`.padStart(3, ' ') : `${sign}${int}`;
+  return `${whole}.${frac}`.replace(/\d/g, '0');
+}
+
+/** The digits as `TimeValue` draws them, in the layer over the copy. Only a sign, digits and a dot: safe as markup. */
 function digitsHtml(seconds: number, precision: TimeValuePrecision, decimal: boolean): string {
   const { sign, int, frac } = formatTimeParts(seconds, precision, false);
-  return decimal
-    ? `<span class="csk-time-value__int">${sign}${int}</span><span class="csk-time-value__frac">.${frac}</span>`
-    : `${sign}${int}.${frac}`;
+  return (
+    '<span class="csk-time-value__live">' +
+    (decimal
+      ? `<span class="csk-time-value__int">${sign}${int}</span><span class="csk-time-value__frac">.${frac}</span>`
+      : `${sign}${int}.${frac}`) +
+    '</span>'
+  );
 }
 
 function setText(element: Element, text: string) {
@@ -55,17 +70,27 @@ function setText(element: Element, text: string) {
   }
 }
 
-/** Writes the digits into the existing text nodes; nothing is created or removed while they tick. */
+/**
+ * Writes the digits into the existing text nodes of the layer; nothing is created or removed while they tick.
+ * The in-flow copy changes only when the digit count does.
+ */
 function writeDigits(node: HTMLElement, seconds: number, precision: TimeValuePrecision, decimal: boolean) {
   const { sign, int, frac } = formatTimeParts(seconds, precision, false);
-  const [intNode, fracNode] = [node.children[0], node.children[1]];
+  const pad = padText(seconds, precision, decimal);
+  if (node.getAttribute('data-pad') !== pad) node.setAttribute('data-pad', pad);
+  const live = node.firstElementChild;
+  if (!live) {
+    node.innerHTML = digitsHtml(seconds, precision, decimal);
+    return;
+  }
+  const [intNode, fracNode] = [live.children[0], live.children[1]];
   if (decimal && intNode && fracNode) {
     setText(intNode, `${sign}${int}`);
     setText(fracNode, `.${frac}`);
   } else if (decimal) {
-    node.innerHTML = digitsHtml(seconds, precision, true);
+    live.innerHTML = digitsHtml(seconds, precision, true).replace(/^<span[^>]*>|<\/span>$/g, '');
   } else {
-    setText(node, `${sign}${int}.${frac}`);
+    setText(live, `${sign}${int}.${frac}`);
   }
 }
 
@@ -121,11 +146,15 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
     // The markup is set once per structure (decimal or not, precision). The digits after that are written by
     // the component itself, so a render never assigns HTML again for digits it already wrote.
     const structure = `${decimal}:${precision}:${Number.isFinite(display.seconds)}`;
-    const markupRef = useRef<{ structure: string; markup: { __html: string } } | null>(null);
+    const markupRef = useRef<{ structure: string; markup: { __html: string }; pad: string } | null>(null);
     if (markupRef.current?.structure !== structure) {
-      markupRef.current = { structure, markup: { __html: digitsHtml(display.seconds, precision, decimal) } };
+      markupRef.current = {
+        structure,
+        markup: { __html: digitsHtml(display.seconds, precision, decimal) },
+        pad: padText(display.seconds, precision, decimal),
+      };
     }
-    const markup = markupRef.current.markup;
+    const { markup, pad: initialPad } = markupRef.current;
 
     // What the timers need, read at the moment they fire: a delivery changes these without tearing a timer down.
     const latest = useRef({ elapsedSeconds, receivedAt, staleAfterSeconds, precision, decimal });
@@ -250,6 +279,7 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
               .filter(Boolean)
               .join(' ')}
             data-state="known"
+            data-pad={initialPad}
             dangerouslySetInnerHTML={markup}
           />
         ) : (
