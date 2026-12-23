@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.1](https://github.com/CzechCanoe/rvp-design-system/compare/v2.3.0...v2.3.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* stop a running time from keeping the page repainting ([#107](https://github.com/CzechCanoe/rvp-design-system/issues/107)) ([a6a46af](https://github.com/CzechCanoe/rvp-design-system/commit/a6a46af691a4856f9a763a8427fc31190687fbae))
+
 ## [2.3.0](https://github.com/CzechCanoe/rvp-design-system/compare/v2.2.0...v2.3.0) (2026-12-21)
 
 
