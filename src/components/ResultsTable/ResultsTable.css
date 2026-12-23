@@ -11,6 +11,8 @@
    * A paint unit of its own: a digit that changes elsewhere on the page (a running time) repaints
    * only its own layer, not every row of this table. Isolation, not `contain: paint`, because
    * containment clips what overflows the box; nothing inside has a z-index that must escape.
+   * Side effect: the table now paints at the z-index 0 level, so an overlay that has a position but no
+   * z-index and comes earlier in the page sits under the table; give such an overlay a z-index.
    */
   isolation: isolate;
   width: 100%;

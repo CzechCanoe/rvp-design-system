@@ -38,7 +38,7 @@ export function runningDisplay(
 /**
  * Milliseconds from clock time `now` until the digits shown for `shownSeconds`
  * change, or until the value turns stale, whichever comes first; `null` when
- * the value is already stale and nothing will change. Computed from the clock
+ * the value is already stale or not a finite number and nothing will change. Computed from the clock
  * each time, so a timer that ran late does not push the next change later.
  */
 export function msUntilRunningChange(
@@ -49,6 +49,8 @@ export function msUntilRunningChange(
   staleAfterSeconds: number,
   precision: TimeValuePrecision
 ): number | null {
+  // A value that is not a number has no next digit: arming a timer for it would re-arm at 0 ms forever.
+  if (!Number.isFinite(shownSeconds)) return null;
   const staleAfterMs = Math.max(0, staleAfterSeconds) * 1000;
   const factor = precision === 1 ? 10 : 100;
   const sinceReceipt = now - receivedAt;
