@@ -1,9 +1,9 @@
-import { forwardRef, useEffect, useReducer, useRef, type HTMLAttributes } from 'react';
+import { forwardRef, useEffect, useReducer, useState, type HTMLAttributes } from 'react';
 import type { Clock, ClockHandle } from '../../clock/Clock';
 import { useClock } from '../../clock/useClock';
 import { TimeValue, type TimeValueAlign, type TimeValuePrecision } from '../TimeValue';
 import { DataAge } from '../DataAge';
-import { RUNNING_STALE_AFTER_SECONDS, runningDisplay } from './runningDisplay';
+import { RUNNING_STALE_AFTER_SECONDS, msUntilRunningChange, runningDisplay } from './runningDisplay';
 import { useLabels } from '../../labels/context';
 import { RUNNING_TIME_LABELS } from '../../labels/base';
 import './RunningTime.css';
@@ -34,9 +34,21 @@ export interface RunningTimeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 
   staleLabel?: string;
 }
 
+/** False while the page is hidden: a hidden page shows nothing, so nothing is armed for it. */
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState !== 'hidden');
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
+  return visible;
+}
+
 /**
  * A running time that ticks locally between deliveries, only through the
- * injected `Clock` (`requestFrame`). It snaps to every new value and freezes
+ * injected `Clock` (`setTimeout`: one timer per shown change, none while frozen or hidden). It snaps to every new value and freezes
  * `staleAfterSeconds` after receipt, measured on the same clock; it then shows
  * the frozen value as stale with its age. When the athlete leaves the course,
  * render `TimeValue` instead (this component never decides a finish).
@@ -61,27 +73,21 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
   ) => {
     const labels = useLabels('runningTime', RUNNING_TIME_LABELS);
     const clock = useClock(clockProp);
-    const [, forceRender] = useReducer((n: number) => n + 1, 0);
+    const [tick, nextTick] = useReducer((n: number) => n + 1, 0);
+    const visible = usePageVisible();
     const display = runningDisplay(elapsedSeconds, receivedAt, clock.now(), staleAfterSeconds, precision);
     const { stale } = display;
+    const shown = display.seconds;
 
-    const shownRef = useRef(display.seconds);
+    // One timer for the moment the shown digits next change (or the value turns stale), re-armed from
+    // the clock after each change so lateness never accumulates. Nothing is armed when stale or hidden.
     useEffect(() => {
-      shownRef.current = display.seconds;
-    });
-
-    // Frame loop: re-render only when the shown digits change; stop once stale.
-    useEffect(() => {
-      if (stale) return undefined;
-      let handle: ClockHandle;
-      const onFrame = (time: number) => {
-        const next = runningDisplay(elapsedSeconds, receivedAt, time, staleAfterSeconds, precision);
-        if (next.stale || next.seconds !== shownRef.current) forceRender();
-        if (!next.stale) handle = clock.requestFrame(onFrame);
-      };
-      handle = clock.requestFrame(onFrame);
-      return () => clock.cancelFrame(handle);
-    }, [clock, elapsedSeconds, receivedAt, staleAfterSeconds, precision, stale]);
+      if (stale || !visible) return undefined;
+      const delay = msUntilRunningChange(shown, elapsedSeconds, receivedAt, clock.now(), staleAfterSeconds, precision);
+      if (delay === null) return undefined;
+      const handle: ClockHandle = clock.setTimeout(nextTick, delay);
+      return () => clock.clearTimeout(handle);
+    }, [clock, elapsedSeconds, receivedAt, staleAfterSeconds, precision, stale, visible, shown, tick]);
 
     const classNames = ['csk-running-time', stale && 'csk-running-time--stale', className]
       .filter(Boolean)

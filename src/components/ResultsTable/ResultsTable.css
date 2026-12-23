@@ -7,6 +7,12 @@
 
 .csk-results-table {
   container: csk-results-table / inline-size;
+  /*
+   * A paint unit of its own: a digit that changes elsewhere on the page (a running time) repaints
+   * only its own layer, not every row of this table. Isolation, not `contain: paint`, because
+   * containment clips what overflows the box; nothing inside has a z-index that must escape.
+   */
+  isolation: isolate;
   width: 100%;
   background: var(--csk-color-surface);
   color: var(--csk-color-text);
