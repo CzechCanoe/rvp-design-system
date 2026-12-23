@@ -392,6 +392,25 @@ describe('RunningTime writes a changed digit itself, without a React commit', ()
     expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.2');
   });
 
+  it('shows the current digits when a render that was computed earlier commits late', () => {
+    const clock = createTestClock({ now: T0 });
+    // Renders after the running time within the same pass and moves the clock on before the commit,
+    // as a transition that is paused and resumed would.
+    function MovesClockOn({ on }: { on: boolean }) {
+      if (on) clock.advance(100);
+      return null;
+    }
+    const tree = (on: boolean) => (
+      <>
+        <RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+        <MovesClockOn on={on} />
+      </>
+    );
+    const { container, rerender } = render(tree(false));
+    rerender(tree(true));
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.2');
+  });
+
   it('is announced once, not on every tick: no live region, the role is timer', () => {
     const clock = createTestClock({ now: T0 });
     const { container } = render(<RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} />);

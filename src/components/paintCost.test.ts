@@ -37,12 +37,8 @@ describe('paint cost of a page that repaints ten times a second', () => {
     expect(rule(skeletonCss, '.csk-skeleton--pulse')).toMatch(/will-change:\s*opacity/);
   });
 
-  it('a running time is a layout unit of its own, so a changed digit lays out only itself', () => {
-    expect(rule(runningTimeCss, '.csk-running-time')).toMatch(/(^|[\s;])contain:\s*layout\s*;/);
-  });
-
-  it('a running time is not paint-contained: its stale underline sits outside its box', () => {
-    expect(rule(runningTimeCss, '.csk-running-time')).not.toMatch(/contain:[^;]*paint/);
+  it('a running time is not layout- or paint-contained: containment drops its baseline and moves every line it sits in', () => {
+    expect(rule(runningTimeCss, '.csk-running-time')).not.toMatch(/contain:[^;]*(layout|paint|strict|content)/);
   });
 
   it('digits are tabular in a running time and on a rider, so a changed digit cannot change a width', () => {
