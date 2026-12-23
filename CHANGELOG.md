@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1](https://github.com/CzechCanoe/rvp-design-system/compare/v2.4.0...v2.4.1) (2026-12-23)
+
+
+### Performance Improvements
+
+* assign a running time's HTML once, render a data age only when its text changes ([#116](https://github.com/CzechCanoe/rvp-design-system/issues/116)) ([ecf0ed7](https://github.com/CzechCanoe/rvp-design-system/commit/ecf0ed799fb7fc8d4d29cf013ff03ca23bb6f98c))
+
 ## [2.4.0](https://github.com/CzechCanoe/rvp-design-system/compare/v2.3.2...v2.4.0) (2026-12-23)
 
 
