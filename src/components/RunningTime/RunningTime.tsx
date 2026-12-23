@@ -1,6 +1,8 @@
-import { forwardRef, useEffect, useReducer, useRef, useState, type HTMLAttributes } from 'react';
+import { forwardRef, useCallback, useContext, useEffect, useReducer, useRef, useState, type HTMLAttributes } from 'react';
 import type { Clock, ClockHandle } from '../../clock/Clock';
 import { useClock } from '../../clock/useClock';
+import { AlignRunningTimesContext } from '../../clock/ClockContext';
+import { joinSharedTick, tickInstant } from '../../clock/sharedTick';
 import { TimeValue, type TimeValueAlign, type TimeValuePrecision } from '../TimeValue';
 import { formatTimeParts } from '../TimeValue/formatTime';
 import { useIsomorphicLayoutEffect } from '../../hooks';
@@ -108,46 +110,120 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
     const clock = useClock(clockProp);
     const [, forceRender] = useReducer((n: number) => n + 1, 0);
     const visible = usePageVisible();
-    const display = runningDisplay(elapsedSeconds, receivedAt, clock.now(), staleAfterSeconds, precision);
+    const shared = useContext(AlignRunningTimesContext);
+    const step = precision === 1 ? 100 : 10;
+    // On the shared tick every instance shows the value of the last tick instant, so all write together.
+    const viewNow = () => (shared ? tickInstant(clock.now(), step) : clock.now());
+    const display = runningDisplay(elapsedSeconds, receivedAt, viewNow(), staleAfterSeconds, precision);
     const { stale } = display;
     const decimal = align === 'decimal';
     const digitsRef = useRef<HTMLSpanElement>(null);
+
+    // What the timers need, read at the moment they fire: a delivery changes these without tearing a timer down.
+    const latest = useRef({ elapsedSeconds, receivedAt, staleAfterSeconds, precision, decimal });
+    useIsomorphicLayoutEffect(() => {
+      latest.current = { elapsedSeconds, receivedAt, staleAfterSeconds, precision, decimal };
+    });
 
     // After every commit the digits element shows the clock at the commit: the ticks below write it
     // directly, so React's own idea of its content may be older than the page, and a render that was
     // computed earlier must not put an older digit back.
     useIsomorphicLayoutEffect(() => {
-      const now = runningDisplay(elapsedSeconds, receivedAt, clock.now(), staleAfterSeconds, precision);
+      const now = runningDisplay(elapsedSeconds, receivedAt, viewNow(), staleAfterSeconds, precision);
       if (digitsRef.current && Number.isFinite(now.seconds)) {
         writeDigits(digitsRef.current, now.seconds, precision, decimal);
       }
     });
 
-    // One timer for the moment the shown digits next change (or the value turns stale), re-armed from
-    // the clock after each change so lateness never accumulates. A changed digit is written into the
-    // digits element itself: no React render of this component or of anything above it. Only the turn
-    // to stale renders (the age appears). Nothing is armed when stale, hidden or not a number.
+    // One timer for the moment the shown digits next change (or the value turns stale), re-armed from the
+    // clock each time so lateness never accumulates. A changed digit is written into the digits element
+    // itself: no React render of this component or of anything above it. Only the turn to stale renders
+    // (the age appears). Nothing is armed when stale, hidden or not a number. A delivery does not tear the
+    // timer down: a timer that is due sooner than the new next change fires early, recomputes from the
+    // newest props and re-arms; only a timer due later than the new next change is replaced.
+    const armed = useRef<{ handle: ClockHandle; due: number; clock: Clock } | null>(null);
+    const cancel = useCallback(() => {
+      if (armed.current) armed.current.clock.clearTimeout(armed.current.handle);
+      armed.current = null;
+    }, []);
+    useEffect(() => cancel, [cancel]);
     useEffect(() => {
-      if (stale || !visible) return undefined;
-      let handle: ClockHandle | undefined;
+      if (stale || !visible || shared) {
+        cancel();
+        return;
+      }
       const tickDigits = () => {
+        armed.current = null;
+        const p = latest.current;
         const now = clock.now();
-        const next = runningDisplay(elapsedSeconds, receivedAt, now, staleAfterSeconds, precision);
+        const next = runningDisplay(p.elapsedSeconds, p.receivedAt, now, p.staleAfterSeconds, p.precision);
         if (digitsRef.current && Number.isFinite(next.seconds)) {
-          writeDigits(digitsRef.current, next.seconds, precision, decimal);
+          writeDigits(digitsRef.current, next.seconds, p.precision, p.decimal);
         }
         if (next.stale) {
           forceRender();
           return;
         }
-        const delay = msUntilRunningChange(next.seconds, elapsedSeconds, receivedAt, now, staleAfterSeconds, precision);
-        if (delay !== null) handle = clock.setTimeout(tickDigits, delay);
+        arm(next.seconds, now);
       };
-      tickDigits();
-      return () => {
-        if (handle !== undefined) clock.clearTimeout(handle);
+      const arm = (shown: number, now: number) => {
+        const p = latest.current;
+        const delay = msUntilRunningChange(shown, p.elapsedSeconds, p.receivedAt, now, p.staleAfterSeconds, p.precision);
+        if (delay === null) {
+          cancel();
+          return;
+        }
+        const due = now + delay;
+        if (armed.current && armed.current.clock === clock && armed.current.due <= due) return;
+        cancel();
+        armed.current = { handle: clock.setTimeout(tickDigits, delay), due, clock };
       };
-    }, [clock, elapsedSeconds, receivedAt, staleAfterSeconds, precision, stale, visible, decimal]);
+      // The clock may have moved since the commit wrote the digits: write what it shows now, then arm from it,
+      // so a boundary crossed in between is neither shown late nor skipped.
+      const now = clock.now();
+      const current = runningDisplay(elapsedSeconds, receivedAt, now, staleAfterSeconds, precision);
+      if (digitsRef.current && Number.isFinite(current.seconds)) {
+        writeDigits(digitsRef.current, current.seconds, precision, decimal);
+      }
+      // Its stale instant may have fallen into the same gap: nothing is left to arm, so turn stale now.
+      if (current.stale) {
+        cancel();
+        forceRender();
+        return;
+      }
+      arm(current.seconds, now);
+    }, [clock, elapsedSeconds, receivedAt, staleAfterSeconds, precision, stale, visible, shared, decimal, cancel]);
+
+    // The opt-in shared tick: one timer and one frame for every running time of the clock and step.
+    useEffect(() => {
+      if (!shared || stale || !visible) return undefined;
+      // The tick may have passed, or the stale instant fallen, between the commit and this effect: show the
+      // last tick's value now, and a member that joins afterwards waits for the next tick as the others do.
+      const p0 = latest.current;
+      const first = runningDisplay(p0.elapsedSeconds, p0.receivedAt, tickInstant(clock.now(), step), p0.staleAfterSeconds, p0.precision);
+      if (digitsRef.current && Number.isFinite(first.seconds)) {
+        writeDigits(digitsRef.current, first.seconds, p0.precision, p0.decimal);
+      }
+      if (first.stale) {
+        forceRender();
+        return undefined;
+      }
+      let leave = () => {};
+      leave = joinSharedTick(clock, step, {
+        tick: (instant) => {
+          const p = latest.current;
+          const next = runningDisplay(p.elapsedSeconds, p.receivedAt, instant, p.staleAfterSeconds, p.precision);
+          if (digitsRef.current && Number.isFinite(next.seconds)) {
+            writeDigits(digitsRef.current, next.seconds, p.precision, p.decimal);
+          }
+          if (next.stale) {
+            leave();
+            forceRender();
+          }
+        },
+      });
+      return () => leave();
+    }, [shared, clock, step, stale, visible]);
 
     const classNames = ['csk-running-time', stale && 'csk-running-time--stale', className]
       .filter(Boolean)

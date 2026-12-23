@@ -1,10 +1,11 @@
-import { Profiler } from 'react';
+import { Profiler, useEffect, useLayoutEffect, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { TimeValue } from '../TimeValue';
 import { RunningTime, type RunningTimeProps } from './RunningTime';
 import { RUNNING_STALE_AFTER_SECONDS, runningDisplay } from './runningDisplay';
 import { ClockProvider } from '../../clock/ClockProvider';
+import { tickInstant } from '../../clock/sharedTick';
 import { createTestClock, type TestClock } from '../../clock/testClock';
 import { spyOnRealTime } from '../../test/realTimeSpy';
 
@@ -426,6 +427,490 @@ describe('RunningTime writes a changed digit itself, without a React commit', ()
     expect(container.querySelector('.csk-running-time--stale')).not.toBeNull();
     expect(container.querySelector('.csk-time-value')).toHaveClass('csk-time-value--stale');
     expect(container.querySelector('.csk-data-age')!.textContent).toBe('před 3 s');
+  });
+});
+
+describe('RunningTime does not tear down its timer for a delivery on the same course', () => {
+  /** A clock that counts the timers installed on it. */
+  function counting() {
+    const inner = createTestClock({ now: T0 });
+    const counts = { installs: 0 };
+    const clock: TestClock = {
+      ...inner,
+      setTimeout: (fn, ms) => {
+        counts.installs++;
+        return inner.setTimeout(fn, ms);
+      },
+    };
+    return { inner, clock, counts };
+  }
+
+  it('adds no timer when the parent re-renders with a delivery that continues the same running time', () => {
+    const quiet = counting();
+    render(<RunningTime elapsedSeconds={10} receivedAt={T0} clock={quiet.clock} staleAfterSeconds={60} />);
+    for (let i = 0; i < 40; i++) act(() => quiet.inner.advance(25));
+
+    const busy = counting();
+    const { rerender } = render(
+      <RunningTime elapsedSeconds={10} receivedAt={T0} clock={busy.clock} staleAfterSeconds={60} />
+    );
+    for (let i = 0; i < 40; i++) {
+      act(() => busy.inner.advance(25));
+      // The same running time delivered again: the value moved on by exactly the time since the first receipt.
+      const since = busy.inner.now() - T0;
+      rerender(
+        <RunningTime
+          elapsedSeconds={10 + since / 1000}
+          receivedAt={busy.inner.now()}
+          clock={busy.clock}
+          staleAfterSeconds={60}
+        />
+      );
+    }
+    expect(busy.counts.installs).toBe(quiet.counts.installs);
+    expect(busy.inner.pendingTimers()).toBe(1);
+  });
+
+  it('still snaps and ticks on time after a delivery that is on another course', () => {
+    const { inner, clock } = counting();
+    const { container, rerender } = render(
+      <RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+    );
+    act(() => inner.advance(130));
+    rerender(<RunningTime elapsedSeconds={20.05} receivedAt={inner.now()} clock={clock} staleAfterSeconds={60} />);
+    const shown = () => container.querySelector('.csk-time-value')!.textContent;
+    expect(shown()).toBe('20.0');
+    act(() => inner.advance(49));
+    expect(shown()).toBe('20.0');
+    act(() => inner.advance(1));
+    expect(shown()).toBe('20.1');
+    expect(inner.pendingTimers()).toBe(1);
+  });
+
+  it('turns stale at the moment of the newest receipt, not of an earlier one', () => {
+    const { inner, clock } = counting();
+    const { container, rerender } = render(<RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} />);
+    act(() => inner.advance(2_000));
+    rerender(<RunningTime elapsedSeconds={12} receivedAt={T0 + 2_000} clock={clock} />);
+    act(() => inner.advance(1_500));
+    expect(container.querySelector('.csk-running-time--stale')).toBeNull();
+    act(() => inner.advance(1_500));
+    expect(container.querySelector('.csk-running-time--stale')).not.toBeNull();
+  });
+});
+
+describe('RunningTime when the clock moves between the commit and its passive effect', () => {
+  /** Moves the clock on in its layout effect, which runs after the running time's and before any passive effect. */
+  function JumpsClock({ clock, by, when }: { clock: TestClock; by: number; when: number }) {
+    useLayoutEffect(() => {
+      if (when > 0) clock.advance(by);
+    }, [clock, by, when]);
+    return null;
+  }
+
+  it('shows the digit of the clock after the jump when it mounts', () => {
+    const clock = createTestClock({ now: T0 + 95 });
+    const { container } = render(
+      <>
+        <RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+        <JumpsClock clock={clock} by={10} when={1} />
+      </>
+    );
+    expect(clock.now()).toBe(T0 + 105);
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.2');
+    act(() => clock.advance(95));
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.3');
+  });
+
+  it('does so at two decimals too', () => {
+    const clock = createTestClock({ now: T0 + 7 });
+    const { container } = render(
+      <>
+        <RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} precision={2} staleAfterSeconds={60} />
+        <JumpsClock clock={clock} by={5} when={1} />
+      </>
+    );
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.11');
+  });
+
+  it('does so for a delivery that restates the start', () => {
+    const clock = createTestClock({ now: T0 });
+    const tree = (when: number) => (
+      <>
+        <RunningTime elapsedSeconds={20.09} receivedAt={T0 + 10} clock={clock} staleAfterSeconds={60} />
+        <JumpsClock clock={clock} by={15} when={when} />
+      </>
+    );
+    const first = (
+      <RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+    );
+    const { container, rerender } = render(first);
+    act(() => clock.advance(10));
+    rerender(tree(1));
+    // Received at +10 ms with 20.09 s: the digit changes at +20 ms, long before the old timer (+100 ms).
+    // The clock then moves to +25 ms: 20.1 s, and the next change is at +120 ms.
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('20.1');
+    act(() => clock.advance(94));
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('20.1');
+    act(() => clock.advance(1));
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('20.2');
+  });
+
+  it('writes the digit before it arms, so a boundary crossed in between is not skipped', () => {
+    const clock = createTestClock({ now: T0 + 50 });
+    const { container } = render(
+      <>
+        <RunningTime elapsedSeconds={5} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+        <JumpsClock clock={clock} by={60} when={1} />
+      </>
+    );
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('5.1');
+    act(() => clock.advance(90));
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('5.2');
+  });
+});
+
+describe('RunningTime on a shared tick (opt-in)', () => {
+  /** Three riders at different phases of the same step. */
+  const phases = [0, 30, 70];
+  const tree = (clock: TestClock, align: boolean, count = 3) => (
+    <ClockProvider clock={clock} alignRunningTimes={align}>
+      {phases.slice(0, count).map((phase, i) => (
+        <RunningTime key={i} elapsedSeconds={10 + i} receivedAt={T0 - phase} staleAfterSeconds={60} />
+      ))}
+    </ClockProvider>
+  );
+  const texts = (container: HTMLElement) =>
+    [...container.querySelectorAll('.csk-time-value')].map((el) => el.textContent);
+  const expectedAt = (tickInstant: number) =>
+    phases.map((phase, i) => shownAt(10 + i, T0 - phase, tickInstant, 60, 1));
+
+  /** A test clock that counts the frames asked for. */
+  function framesCounting() {
+    const inner = createTestClock({ now: T0 });
+    const counts = { frames: 0 };
+    const clock: TestClock = {
+      ...inner,
+      requestFrame: (fn) => {
+        counts.frames++;
+        return inner.requestFrame(fn);
+      },
+    };
+    return { inner, clock, counts };
+  }
+
+  it('is off unless asked for: every instance writes at its own instant', () => {
+    const { inner, clock, counts } = framesCounting();
+    const { container } = render(tree(clock, false));
+    for (let ms = 1; ms <= 300; ms++) {
+      act(() => inner.advance(1));
+      expect(texts(container)).toEqual(phases.map((phase, i) => shownAt(10 + i, T0 - phase, T0 + ms, 60, 1)));
+    }
+    expect(counts.frames).toBe(0);
+  });
+
+  it('writes all instances in one frame per step, each showing the value of the tick instant', () => {
+    const { inner, clock, counts } = framesCounting();
+    const { container } = render(tree(clock, true));
+    expect(texts(container)).toEqual(expectedAt(T0));
+    for (let step = 1; step <= 10; step++) {
+      act(() => inner.advance(100));
+      // The step has come, the write waits for the frame.
+      expect(inner.pendingFrames()).toBe(1);
+      act(() => {
+        inner.flushFrames();
+      });
+      expect(texts(container)).toEqual(expectedAt(T0 + step * 100));
+    }
+    // One frame per step, not one per rider.
+    expect(counts.frames).toBe(10);
+  });
+
+  it('shows the value of the last tick instant between two steps, up to one step late', () => {
+    const { inner, clock } = framesCounting();
+    const { container } = render(tree(clock, true));
+    act(() => inner.advance(100));
+    act(() => {
+      inner.flushFrames();
+    });
+    act(() => inner.advance(99));
+    act(() => {
+      inner.flushFrames();
+    });
+    expect(texts(container)).toEqual(expectedAt(T0 + 100));
+  });
+
+  it('starts at the tick instant of the moment it mounts', () => {
+    const { inner, clock } = framesCounting();
+    act(() => inner.advance(250));
+    const { container } = render(tree(clock, true));
+    expect(texts(container)).toEqual(expectedAt(T0 + 200));
+  });
+
+  it('arms nothing for a frozen value and stops with the last instance', () => {
+    const { inner, clock } = framesCounting();
+    const { unmount } = render(tree(clock, true));
+    expect(inner.pendingTimers()).toBe(1);
+    unmount();
+    expect(inner.pendingTimers()).toBe(0);
+    expect(inner.pendingFrames()).toBe(0);
+
+    const frozen = render(
+      <ClockProvider clock={clock} alignRunningTimes>
+        <RunningTime elapsedSeconds={10} receivedAt={clock.now() - 10_000} showAge={false} />
+      </ClockProvider>
+    );
+    expect(inner.pendingTimers()).toBe(0);
+    frozen.unmount();
+  });
+
+  it('turns stale in the frame after its stale instant and then leaves the tick', () => {
+    const { inner, clock } = framesCounting();
+    const { container } = render(
+      <ClockProvider clock={clock} alignRunningTimes>
+        <RunningTime elapsedSeconds={10} receivedAt={T0} showAge={false} />
+      </ClockProvider>
+    );
+    for (let i = 0; i < 29; i++) {
+      act(() => inner.advance(100));
+      act(() => {
+        inner.flushFrames();
+      });
+    }
+    // The stale instant has come, but on the shared tick it turns stale in the frame, up to one step later.
+    act(() => inner.advance(100));
+    expect(container.querySelector('.csk-running-time--stale')).toBeNull();
+    act(() => {
+      inner.flushFrames();
+    });
+    expect(container.querySelector('.csk-running-time--stale')).not.toBeNull();
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('13.0');
+    expect(inner.pendingTimers()).toBe(0);
+    expect(inner.pendingFrames()).toBe(0);
+  });
+
+  it('a new delivery snaps to the tick instant and keeps ticking in the shared frame', () => {
+    const { inner, clock } = framesCounting();
+    const wrap = (elapsed: number, at: number) => (
+      <ClockProvider clock={clock} alignRunningTimes>
+        <RunningTime elapsedSeconds={elapsed} receivedAt={at} staleAfterSeconds={60} />
+      </ClockProvider>
+    );
+    const { container, rerender } = render(wrap(10, T0));
+    act(() => inner.advance(250));
+    rerender(wrap(30, inner.now()));
+    // Received at +250 ms, the tick instant is +200 ms: before the receipt, so the delivered value stands.
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('30.0');
+    act(() => inner.advance(50));
+    act(() => {
+      inner.flushFrames();
+    });
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('30.0');
+    act(() => inner.advance(100));
+    // The clock is at +400 ms, the last tick instant written was +300 ms: still the earlier digit until the frame.
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('30.0');
+    act(() => {
+      inner.flushFrames();
+    });
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('30.1');
+  });
+});
+
+describe('RunningTime: every transition with the clock moved between the commit and the passive effect', () => {
+  interface P {
+    elapsed: number;
+    /** Receipt, ms after T0. */
+    rcv: number;
+    stale: number;
+    precision: 1 | 2;
+  }
+  interface Scenario {
+    name: string;
+    before: P;
+    beforeAt: number;
+    after: P;
+    at: number;
+    /** How far the clock moves between the commit of the change and its passive effect. */
+    gap: number;
+    via?: 'visibility';
+  }
+  const base: P = { elapsed: 46.1, rcv: 0, stale: 60, precision: 1 };
+  const scenarios: Scenario[] = [
+    { name: 'a digit change', before: base, beforeAt: 10, after: base, at: 95, gap: 10 },
+    { name: 'the stale turn', before: { ...base, stale: 3 }, beforeAt: 10, after: { ...base, stale: 3 }, at: 2_998, gap: 5 },
+    { name: 'a freeze by a shorter staleAfterSeconds', before: base, beforeAt: 10, after: { ...base, stale: 1 }, at: 995, gap: 10 },
+    {
+      name: 'an unfreeze by a new receipt',
+      before: { ...base, stale: 3 },
+      beforeAt: 4_000,
+      after: { elapsed: 20, rcv: 4_205, stale: 3, precision: 1 },
+      at: 4_300,
+      gap: 10,
+    },
+    { name: 'a change of precision', before: base, beforeAt: 2, after: { ...base, precision: 2 }, at: 7, gap: 5 },
+    {
+      name: 'a restated start',
+      before: { elapsed: 10, rcv: 0, stale: 60, precision: 1 },
+      beforeAt: 0,
+      after: { elapsed: 20.09, rcv: 10, stale: 60, precision: 1 },
+      at: 10,
+      gap: 15,
+    },
+    {
+      name: 'a receipt 2998 ms old, whose stale instant falls in the gap',
+      before: { elapsed: 10, rcv: 0, stale: 60, precision: 1 },
+      beforeAt: 0,
+      after: { elapsed: 5, rcv: 2_002, stale: 3, precision: 1 },
+      at: 5_000,
+      gap: 5,
+    },
+    { name: 'the page shown again', before: base, beforeAt: 50, after: base, at: 195, gap: 10, via: 'visibility' },
+    {
+      name: 'the page shown again with its stale instant in the gap',
+      before: { ...base, stale: 3 },
+      beforeAt: 100,
+      after: { ...base, stale: 3 },
+      at: 2_998,
+      gap: 5,
+      via: 'visibility',
+    },
+  ];
+
+  const cases = scenarios.flatMap((s) =>
+    (['mount', 'delivery'] as const)
+      .filter((variant) => !(variant === 'mount' && s.via))
+      .flatMap((variant) => [false, true].map((aligned) => ({ s, variant, aligned })))
+  );
+
+  it.each(cases)(
+    '$s.name, on $variant, shared tick $aligned',
+    ({ s, variant, aligned }) => {
+      const clock = createTestClock({ now: T0 + (variant === 'mount' ? s.at : s.beforeAt) });
+      const jump = { pending: 0 };
+      let visibility: DocumentVisibilityState = 'visible';
+      const visibilitySpy = vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+      const fire = () =>
+        act(() => {
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+
+      /** Moves the clock in its layout effect: after the running time's, before any passive effect. */
+      function JumpsClock() {
+        const [, bump] = useState(0);
+        useEffect(() => {
+          const onChange = () => bump((n) => n + 1);
+          document.addEventListener('visibilitychange', onChange);
+          return () => document.removeEventListener('visibilitychange', onChange);
+        }, []);
+        useLayoutEffect(() => {
+          if (jump.pending > 0) {
+            const by = jump.pending;
+            jump.pending = 0;
+            clock.advance(by);
+          }
+        });
+        return null;
+      }
+      const tree = (p: P) => (
+        <ClockProvider clock={clock} alignRunningTimes={aligned}>
+          <RunningTime
+            elapsedSeconds={p.elapsed}
+            receivedAt={T0 + p.rcv}
+            staleAfterSeconds={p.stale}
+            precision={p.precision}
+            showAge={false}
+          />
+          <JumpsClock />
+        </ClockProvider>
+      );
+
+      const current = s.after;
+      try {
+        let utils: ReturnType<typeof render>;
+        if (variant === 'mount') {
+          jump.pending = s.gap;
+          utils = render(tree(s.after));
+        } else if (s.via === 'visibility') {
+          utils = render(tree(s.before));
+          visibility = 'hidden';
+          fire();
+          act(() => clock.advance(s.at - s.beforeAt));
+          expect(clock.pendingTimers()).toBe(0);
+          expect(clock.pendingFrames()).toBe(0);
+          visibility = 'visible';
+          jump.pending = s.gap;
+          fire();
+        } else {
+          utils = render(tree(s.before));
+          act(() => clock.advance(s.at - s.beforeAt));
+          jump.pending = s.gap;
+          utils.rerender(tree(s.after));
+        }
+
+        const root = () => utils.container.querySelector('.csk-running-time')!;
+        /** What the viewer must see: the display rule at the clock, or at the last tick instant on the shared tick. */
+        const check = (label: string) => {
+          const step = current.precision === 1 ? 100 : 10;
+          const at = aligned ? tickInstant(clock.now(), step) : clock.now();
+          const want = runningDisplay(current.elapsed, T0 + current.rcv, at, current.stale, current.precision);
+          expect(
+            [root().querySelector('.csk-time-value')!.textContent, root().classList.contains('csk-running-time--stale')],
+            label
+          ).toEqual([want.seconds.toFixed(current.precision), want.stale]);
+        };
+
+        expect(clock.now()).toBe(T0 + s.at + s.gap);
+        // A member that was on the tick already gets its write in the frame the tick asked for, as in a browser.
+        if (aligned && variant === 'delivery') {
+          act(() => {
+            clock.flushFrames();
+          });
+        }
+        check('right after the gap');
+        for (let ms = 1; ms <= 250; ms++) {
+          act(() => clock.advance(1));
+          if (aligned) {
+            act(() => {
+              clock.flushFrames();
+            });
+          }
+          check(`${ms} ms after the gap`);
+        }
+        // At most the one timer of the digits; none once stale (the age is not shown here).
+        expect(clock.pendingTimers()).toBeLessThanOrEqual(1);
+        if (root().classList.contains('csk-running-time--stale')) {
+          expect(clock.pendingTimers()).toBe(0);
+          expect(clock.pendingFrames()).toBe(0);
+        }
+        utils.unmount();
+        expect(clock.pendingTimers()).toBe(0);
+        expect(clock.pendingFrames()).toBe(0);
+      } finally {
+        visibilitySpy.mockRestore();
+      }
+    }
+  );
+
+  it('the first instance of a clock and step shows the last tick, not the one before it', () => {
+    const clock = createTestClock({ now: T0 + 95 });
+    let jumped = false;
+    function JumpsOnce() {
+      useLayoutEffect(() => {
+        if (!jumped) {
+          jumped = true;
+          clock.advance(10);
+        }
+      });
+      return null;
+    }
+    const { container } = render(
+      <ClockProvider clock={clock} alignRunningTimes>
+        <RunningTime elapsedSeconds={46.1} receivedAt={T0} staleAfterSeconds={60} />
+        <JumpsOnce />
+      </ClockProvider>
+    );
+    // The tick at +100 ms has passed; its value is 46.2, not the 46.1 of the tick before.
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.2');
   });
 });
 

@@ -1,5 +1,5 @@
-import { forwardRef, useContext, useEffect, useMemo, useState, type HTMLAttributes } from 'react';
-import type { Clock } from '../../clock/Clock';
+import { forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type HTMLAttributes } from 'react';
+import type { Clock, ClockHandle } from '../../clock/Clock';
 import { useClock } from '../../clock/useClock';
 import { msUntilNextAgeChange } from './formatAge';
 import { useLabels } from '../../labels/context';
@@ -77,15 +77,33 @@ export const DataAge = forwardRef<HTMLSpanElement, DataAgeProps>(
     const variant = variantProp ?? contextVariant ?? 'default';
     const compact = variant === 'compact';
     const hasData = receivedAt !== null && Number.isFinite(receivedAt);
-    const [tick, setTick] = useState(0);
+    const [, setTick] = useState(0);
 
-    // Relative mode re-renders exactly when the shown age changes.
+    // Relative mode re-renders exactly when the shown age text changes. One timer stays armed while the
+    // receipt moves: a timer that is due sooner than the new text change just fires early and re-arms, so a
+    // consumer that stamps every frame does not install a timer per frame. Only a receipt that makes the
+    // text change sooner than the armed timer replaces it.
+    const armed = useRef<{ handle: ClockHandle; due: number; clock: Clock } | null>(null);
+    const cancel = useCallback(() => {
+      if (armed.current) armed.current.clock.clearTimeout(armed.current.handle);
+      armed.current = null;
+    }, []);
+    useEffect(() => cancel, [cancel]);
     useEffect(() => {
-      if (mode !== 'relative' || !hasData) return undefined;
-      const age = clock.now() - (receivedAt as number);
-      const handle = clock.setTimeout(() => setTick((n) => n + 1), msUntilNextAgeChange(age));
-      return () => clock.clearTimeout(handle);
-    }, [clock, mode, hasData, receivedAt, tick]);
+      if (mode !== 'relative' || !hasData) {
+        cancel();
+        return;
+      }
+      const now = clock.now();
+      const due = now + msUntilNextAgeChange(now - (receivedAt as number));
+      if (armed.current && armed.current.clock === clock && armed.current.due <= due) return;
+      cancel();
+      const handle = clock.setTimeout(() => {
+        armed.current = null;
+        setTick((n) => n + 1);
+      }, due - now);
+      armed.current = { handle, due, clock };
+    });
 
     const timeFormat = useMemo(
       () =>
