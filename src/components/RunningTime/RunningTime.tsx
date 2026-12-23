@@ -185,12 +185,29 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
       if (digitsRef.current && Number.isFinite(current.seconds)) {
         writeDigits(digitsRef.current, current.seconds, precision, decimal);
       }
+      // Its stale instant may have fallen into the same gap: nothing is left to arm, so turn stale now.
+      if (current.stale) {
+        cancel();
+        forceRender();
+        return;
+      }
       arm(current.seconds, now);
     }, [clock, elapsedSeconds, receivedAt, staleAfterSeconds, precision, stale, visible, shared, decimal, cancel]);
 
     // The opt-in shared tick: one timer and one frame for every running time of the clock and step.
     useEffect(() => {
       if (!shared || stale || !visible) return undefined;
+      // The tick may have passed, or the stale instant fallen, between the commit and this effect: show the
+      // last tick's value now, and a member that joins afterwards waits for the next tick as the others do.
+      const p0 = latest.current;
+      const first = runningDisplay(p0.elapsedSeconds, p0.receivedAt, tickInstant(clock.now(), step), p0.staleAfterSeconds, p0.precision);
+      if (digitsRef.current && Number.isFinite(first.seconds)) {
+        writeDigits(digitsRef.current, first.seconds, p0.precision, p0.decimal);
+      }
+      if (first.stale) {
+        forceRender();
+        return undefined;
+      }
       let leave = () => {};
       leave = joinSharedTick(clock, step, {
         tick: (instant) => {
