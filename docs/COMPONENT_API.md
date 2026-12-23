@@ -1084,7 +1084,7 @@ Renders the three `Observed` states: `known` as the number, `not-yet` and
 Zdroj: `src/components/RunningTime/RunningTime.tsx`
 
 A running time that ticks locally between deliveries, only through the
-injected `Clock` (`requestFrame`). It snaps to every new value and freezes
+injected `Clock` (`setTimeout`: one timer per shown change, none while frozen or hidden). It snaps to every new value and freezes
 `staleAfterSeconds` after receipt, measured on the same clock; it then shows
 the frozen value as stale with its age. When the athlete leaves the course,
 render `TimeValue` instead (this component never decides a finish).
@@ -1342,6 +1342,11 @@ Athletes currently on course, always above the results. Mobile: a list;
 from 640 px of its own width: three columns (container query). Never hides
 a rider: more riders make the panel taller. Without riders it renders
 nothing; when the data stops it stays and turns stale.
+
+A rider redraws only when its own data changed, compared by value: plain objects and arrays
+(`time`, `finish`, `gates`, `timeToBeat`, `labels`) may be rebuilt on every frame. A function prop
+(`onClick`) or a React element (`secondary`) is compared by identity, so keep those stable (a
+string for `secondary`) or the rider redraws with each frame.
 
 | Prop | Typ | Výchozí | Popis |
 |---|---|---|---|

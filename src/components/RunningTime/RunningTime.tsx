@@ -1,7 +1,9 @@
-import { forwardRef, useEffect, useReducer, useState, type HTMLAttributes } from 'react';
+import { forwardRef, useEffect, useReducer, useRef, useState, type HTMLAttributes } from 'react';
 import type { Clock, ClockHandle } from '../../clock/Clock';
 import { useClock } from '../../clock/useClock';
 import { TimeValue, type TimeValueAlign, type TimeValuePrecision } from '../TimeValue';
+import { formatTimeParts } from '../TimeValue/formatTime';
+import { useIsomorphicLayoutEffect } from '../../hooks';
 import { DataAge } from '../DataAge';
 import { RUNNING_STALE_AFTER_SECONDS, msUntilRunningChange, runningDisplay } from './runningDisplay';
 import { useLabels } from '../../labels/context';
@@ -32,6 +34,37 @@ export interface RunningTimeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 
   formatAge?: (ageSeconds: number) => string;
   /** Screen-reader text for a stale value (default `zastaveno`). */
   staleLabel?: string;
+}
+
+/** The digits as `TimeValue` draws them. Only a sign, digits and a dot, so it is safe as markup. */
+function digitsHtml(seconds: number, precision: TimeValuePrecision, decimal: boolean): string {
+  const { sign, int, frac } = formatTimeParts(seconds, precision, false);
+  return decimal
+    ? `<span class="csk-time-value__int">${sign}${int}</span><span class="csk-time-value__frac">.${frac}</span>`
+    : `${sign}${int}.${frac}`;
+}
+
+function setText(element: Element, text: string) {
+  const first = element.firstChild;
+  if (first && first.nodeType === 3 && !first.nextSibling) {
+    if (first.nodeValue !== text) first.nodeValue = text;
+  } else {
+    element.textContent = text;
+  }
+}
+
+/** Writes the digits into the existing text nodes; nothing is created or removed while they tick. */
+function writeDigits(node: HTMLElement, seconds: number, precision: TimeValuePrecision, decimal: boolean) {
+  const { sign, int, frac } = formatTimeParts(seconds, precision, false);
+  const [intNode, fracNode] = [node.children[0], node.children[1]];
+  if (decimal && intNode && fracNode) {
+    setText(intNode, `${sign}${int}`);
+    setText(fracNode, `.${frac}`);
+  } else if (decimal) {
+    node.innerHTML = digitsHtml(seconds, precision, true);
+  } else {
+    setText(node, `${sign}${int}.${frac}`);
+  }
 }
 
 /** False while the page is hidden: a hidden page shows nothing, so nothing is armed for it. */
@@ -73,21 +106,48 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
   ) => {
     const labels = useLabels('runningTime', RUNNING_TIME_LABELS);
     const clock = useClock(clockProp);
-    const [tick, nextTick] = useReducer((n: number) => n + 1, 0);
+    const [, forceRender] = useReducer((n: number) => n + 1, 0);
     const visible = usePageVisible();
     const display = runningDisplay(elapsedSeconds, receivedAt, clock.now(), staleAfterSeconds, precision);
     const { stale } = display;
-    const shown = display.seconds;
+    const decimal = align === 'decimal';
+    const digitsRef = useRef<HTMLSpanElement>(null);
+
+    // After every commit the digits element shows the clock at the commit: the ticks below write it
+    // directly, so React's own idea of its content may be older than the page, and a render that was
+    // computed earlier must not put an older digit back.
+    useIsomorphicLayoutEffect(() => {
+      const now = runningDisplay(elapsedSeconds, receivedAt, clock.now(), staleAfterSeconds, precision);
+      if (digitsRef.current && Number.isFinite(now.seconds)) {
+        writeDigits(digitsRef.current, now.seconds, precision, decimal);
+      }
+    });
 
     // One timer for the moment the shown digits next change (or the value turns stale), re-armed from
-    // the clock after each change so lateness never accumulates. Nothing is armed when stale or hidden.
+    // the clock after each change so lateness never accumulates. A changed digit is written into the
+    // digits element itself: no React render of this component or of anything above it. Only the turn
+    // to stale renders (the age appears). Nothing is armed when stale, hidden or not a number.
     useEffect(() => {
       if (stale || !visible) return undefined;
-      const delay = msUntilRunningChange(shown, elapsedSeconds, receivedAt, clock.now(), staleAfterSeconds, precision);
-      if (delay === null) return undefined;
-      const handle: ClockHandle = clock.setTimeout(nextTick, delay);
-      return () => clock.clearTimeout(handle);
-    }, [clock, elapsedSeconds, receivedAt, staleAfterSeconds, precision, stale, visible, shown, tick]);
+      let handle: ClockHandle | undefined;
+      const tickDigits = () => {
+        const now = clock.now();
+        const next = runningDisplay(elapsedSeconds, receivedAt, now, staleAfterSeconds, precision);
+        if (digitsRef.current && Number.isFinite(next.seconds)) {
+          writeDigits(digitsRef.current, next.seconds, precision, decimal);
+        }
+        if (next.stale) {
+          forceRender();
+          return;
+        }
+        const delay = msUntilRunningChange(next.seconds, elapsedSeconds, receivedAt, now, staleAfterSeconds, precision);
+        if (delay !== null) handle = clock.setTimeout(tickDigits, delay);
+      };
+      tickDigits();
+      return () => {
+        if (handle !== undefined) clock.clearTimeout(handle);
+      };
+    }, [clock, elapsedSeconds, receivedAt, staleAfterSeconds, precision, stale, visible, decimal]);
 
     const classNames = ['csk-running-time', stale && 'csk-running-time--stale', className]
       .filter(Boolean)
@@ -95,12 +155,22 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
 
     return (
       <span ref={ref} className={classNames} role="timer" data-stale={stale ? '' : undefined} {...props}>
-        <TimeValue
-          value={display.seconds}
-          precision={precision}
-          variant={stale ? 'stale' : 'running'}
-          align={align}
-        />
+        {Number.isFinite(display.seconds) ? (
+          <span
+            ref={digitsRef}
+            className={[
+              'csk-time-value',
+              `csk-time-value--${stale ? 'stale' : 'running'}`,
+              decimal && 'csk-time-value--align-decimal',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            data-state="known"
+            dangerouslySetInnerHTML={{ __html: digitsHtml(display.seconds, precision, decimal) }}
+          />
+        ) : (
+          <TimeValue value={display.seconds} precision={precision} variant={stale ? 'stale' : 'running'} align={align} />
+        )}
         {stale && <span className="csk-running-time__sr">{staleLabel ?? labels.stale}</span>}
         {stale && showAge && (
           <DataAge

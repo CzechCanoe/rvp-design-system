@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createElement } from 'react';
 import { createTestClock } from '../../clock/testClock';
 import { OnCoursePanel } from './OnCoursePanel';
 import { STALE_SINCE, STORY_NOW, liveRiders, runningPenaltyRiders, sixRiders } from './OnCoursePanel.fixtures';
@@ -244,3 +245,70 @@ describe('OnCoursePanel', () => {
   });
 });
 
+
+// Which riders React rendered: the bib badge renders once per render of its rider.
+const renderedBibs: Array<number | string> = [];
+vi.mock('../BibBadge', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../BibBadge')>();
+  return {
+    ...original,
+    BibBadge: (props: { bib: number | string }) => {
+      renderedBibs.push(props.bib);
+      return createElement(original.BibBadge, props);
+    },
+  };
+});
+
+describe('OnCoursePanel renders a rider only when that rider changes', () => {
+  const clock = createTestClock({ now: STORY_NOW });
+
+  /** A consumer that rebuilds every rider object on every render, as a view selector does. */
+  function Consumer({ split = 2, stale = false }: { split?: number; stale?: boolean }) {
+    const riders = liveRiders().map((r) => (r.bib === 41 ? { ...r, split } : r));
+    return <OnCoursePanel riders={riders} clock={clock} stale={stale} />;
+  }
+
+  it('does not render a rider again when fresh objects carry the same values', () => {
+    const { rerender } = render(<Consumer />);
+    renderedBibs.length = 0;
+    rerender(<Consumer />);
+    rerender(<Consumer />);
+    expect(renderedBibs).toEqual([]);
+  });
+
+  it('renders only the rider whose data changed', () => {
+    const { rerender } = render(<Consumer split={2} />);
+    renderedBibs.length = 0;
+    rerender(<Consumer split={3} />);
+    expect(renderedBibs).toEqual([41]);
+    expect(screen.getByText(/split 3/)).toBeInTheDocument();
+  });
+
+  it('renders every rider when the panel goes stale, since each freezes', () => {
+    const { rerender } = render(<Consumer />);
+    renderedBibs.length = 0;
+    rerender(<Consumer stale />);
+    expect([...renderedBibs].sort()).toEqual([35, 38, 41]);
+  });
+
+  it('renders nothing for a tick of a running time', () => {
+    render(<Consumer />);
+    renderedBibs.length = 0;
+    for (let i = 0; i < 10; i++) act(() => clock.advance(100));
+    expect(renderedBibs).toEqual([]);
+    expect(screen.getByRole('timer')).toHaveTextContent('47.5');
+  });
+
+  it('compares a delivered time by its values, not by its object', () => {
+    function Delivery({ elapsed }: { elapsed: number }) {
+      const [first] = liveRiders();
+      return <OnCoursePanel riders={[{ ...first, time: { elapsedSeconds: elapsed, receivedAt: STORY_NOW - 400 } }]} clock={clock} />;
+    }
+    const { rerender } = render(<Delivery elapsed={46.1} />);
+    renderedBibs.length = 0;
+    rerender(<Delivery elapsed={46.1} />);
+    expect(renderedBibs).toEqual([]);
+    rerender(<Delivery elapsed={47.0} />);
+    expect(renderedBibs).toEqual([41]);
+  });
+});

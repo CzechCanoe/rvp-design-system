@@ -1,3 +1,4 @@
+import { Profiler } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { TimeValue } from '../TimeValue';
@@ -329,6 +330,102 @@ describe('RunningTime does not keep the page busy', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe('RunningTime writes a changed digit itself, without a React commit', () => {
+  it('commits nothing above or inside it while the digits tick', () => {
+    const clock = createTestClock({ now: T0 });
+    let commits = 0;
+    const { container } = render(
+      <Profiler id="parent" onRender={() => commits++}>
+        <RunningTime elapsedSeconds={10} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+      </Profiler>
+    );
+    const shown = () => container.querySelector('.csk-time-value')!.textContent;
+    const mounted = commits;
+    const seen = new Set<string | null>();
+    for (let i = 0; i < 30; i++) {
+      act(() => clock.advance(100));
+      seen.add(shown());
+    }
+    expect(seen.size).toBe(30);
+    expect(shown()).toBe('13.0');
+    expect(commits).toBe(mounted);
+  });
+
+  it('keeps the same elements while the digits tick, also with the decimal alignment', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container } = render(
+      <RunningTime elapsedSeconds={9.9} receivedAt={T0} clock={clock} align="decimal" staleAfterSeconds={60} />
+    );
+    const root = container.querySelector('.csk-time-value')!;
+    const int = root.querySelector('.csk-time-value__int')!;
+    const frac = root.querySelector('.csk-time-value__frac')!;
+    act(() => clock.advance(100));
+    expect(int.textContent).toBe('10');
+    expect(frac.textContent).toBe('.0');
+    expect(container.querySelector('.csk-time-value')).toBe(root);
+    expect(root.querySelector('.csk-time-value__int')).toBe(int);
+    expect(root.querySelector('.csk-time-value__frac')).toBe(frac);
+  });
+
+  it('writes the digits the same way as a rendered value: classes, state and text', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container } = render(<RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} />);
+    const reference = render(<TimeValue value={46.1} precision={1} variant="running" />);
+    const ours = container.querySelector('.csk-time-value')!;
+    const theirs = reference.container.querySelector('.csk-time-value')!;
+    expect(ours.outerHTML).toBe(theirs.outerHTML);
+    act(() => clock.advance(500));
+    expect(ours.textContent).toBe('46.6');
+  });
+
+  it('shows the delivered value when a re-render equals what it showed before the ticks', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container, rerender } = render(<RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} />);
+    act(() => clock.advance(400));
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.5');
+    rerender(<RunningTime elapsedSeconds={46.1} receivedAt={clock.now()} clock={clock} />);
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.1');
+    act(() => clock.advance(100));
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.2');
+  });
+
+  it('shows the current digits when a render that was computed earlier commits late', () => {
+    const clock = createTestClock({ now: T0 });
+    // Renders after the running time within the same pass and moves the clock on before the commit,
+    // as a transition that is paused and resumed would.
+    function MovesClockOn({ on }: { on: boolean }) {
+      if (on) clock.advance(100);
+      return null;
+    }
+    const tree = (on: boolean) => (
+      <>
+        <RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+        <MovesClockOn on={on} />
+      </>
+    );
+    const { container, rerender } = render(tree(false));
+    rerender(tree(true));
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.2');
+  });
+
+  it('is announced once, not on every tick: no live region, the role is timer', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container } = render(<RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} />);
+    expect(container.querySelector('[aria-live]')).toBeNull();
+    expect(container.querySelector('[role="timer"]')).not.toBeNull();
+    expect(container.querySelector('[role="timer"]')!.textContent).toBe('46.1');
+  });
+
+  it('still turns stale through React, with the age beside the frozen value', () => {
+    const clock = createTestClock({ now: T0 });
+    const { container } = render(<RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} />);
+    act(() => clock.advance(3_000));
+    expect(container.querySelector('.csk-running-time--stale')).not.toBeNull();
+    expect(container.querySelector('.csk-time-value')).toHaveClass('csk-time-value--stale');
+    expect(container.querySelector('.csk-data-age')!.textContent).toBe('před 3 s');
   });
 });
 

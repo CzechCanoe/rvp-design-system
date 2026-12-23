@@ -8,6 +8,9 @@
   align-items: baseline;
   gap: var(--csk-space-2);
   white-space: nowrap;
+  /* No `contain`: layout or paint containment drops the box's baseline (every row it sits in grows) and paint clips the stale underline. */
+  /* Digits of equal width: a changed digit does not change the width of the value, so nothing around it moves. */
+  font-variant-numeric: tabular-nums;
 }
 
 .csk-running-time__age {

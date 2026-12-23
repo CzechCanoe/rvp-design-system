@@ -13,6 +13,8 @@
   box-sizing: border-box;
   padding: var(--csk-space-2) var(--csk-space-3);
   border-left: 3px solid transparent;
+  /* A changed digit (penalty, split, gap) never changes the width of what it sits in. */
+  font-variant-numeric: tabular-nums;
 }
 
 .csk-oncourse-rider__head {
