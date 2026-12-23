@@ -1,3 +1,4 @@
+import { Profiler } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { DataAge } from './DataAge';
@@ -109,6 +110,30 @@ describe('DataAge arms a timer only when its text is due to change', () => {
     expect(installs).toBeLessThanOrEqual(2);
     expect(container.querySelector('.csk-data-age')).toHaveTextContent('právě teď');
     expect(inner.pendingTimers()).toBe(1);
+  });
+
+  it('renders again only when the text changed, not when an armed timer comes due early', () => {
+    const inner = createTestClock({ now: T0 });
+    let installs = 0;
+    const clock = { ...inner, setTimeout: (fn: () => void, ms: number) => (installs++, inner.setTimeout(fn, ms)) };
+    let renders = 0;
+    const formatAge = (seconds: number) => `age ${Math.floor(seconds)}`;
+    const tree = (receivedAt: number) => (
+      <Profiler id="age" onRender={() => renders++}>
+        <DataAge receivedAt={receivedAt} clock={clock} formatAge={formatAge} />
+      </Profiler>
+    );
+    const { container, rerender } = render(tree(T0));
+    // Ten seconds of a receipt every 40 ms: the shown age never reaches one second.
+    for (let i = 1; i <= 250; i++) {
+      act(() => inner.advance(40));
+      rerender(tree(inner.now()));
+    }
+    expect(container.querySelector('.csk-data-age')).toHaveTextContent('age 0');
+    // One commit per parent render; the timer that came due did not add any.
+    expect(renders).toBe(251);
+    // One timer per second at most while the text does not change.
+    expect(installs).toBeLessThanOrEqual(12);
   });
 
   it('still changes its text at the right moment after the receipt moves back in time', () => {

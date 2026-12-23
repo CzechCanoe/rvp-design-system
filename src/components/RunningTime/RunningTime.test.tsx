@@ -570,6 +570,42 @@ describe('RunningTime when the clock moves between the commit and its passive ef
   });
 });
 
+describe('RunningTime writes its markup only when it changes', () => {
+  it('assigns no HTML to the digits when a parent re-renders with the same digits', () => {
+    const clock = createTestClock({ now: T0 });
+    const writes: string[] = [];
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!;
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      ...descriptor,
+      set(this: Element, value: string) {
+        if (this.classList.contains('csk-time-value')) writes.push(value);
+        descriptor.set!.call(this, value);
+      },
+    });
+    try {
+      const tree = (n: number) => (
+        <div data-n={n}>
+          <RunningTime elapsedSeconds={46.1} receivedAt={T0} clock={clock} staleAfterSeconds={60} />
+        </div>
+      );
+      const { rerender } = render(tree(0));
+      const atMount = writes.length;
+      expect(atMount).toBeGreaterThan(0);
+      for (let i = 1; i <= 10; i++) rerender(tree(i));
+      expect(writes.length).toBe(atMount);
+      // The digits moved on by the direct write: a render that shows them is no reason to assign HTML again.
+      for (let i = 11; i <= 20; i++) {
+        act(() => clock.advance(100));
+        rerender(tree(i));
+        expect(document.querySelector('.csk-time-value')!.textContent).toBe((46.1 + (i - 10) / 10).toFixed(1));
+      }
+      expect(writes.length).toBe(atMount);
+    } finally {
+      Object.defineProperty(Element.prototype, 'innerHTML', descriptor);
+    }
+  });
+});
+
 describe('RunningTime on a shared tick (opt-in)', () => {
   /** Three riders at different phases of the same step. */
   const phases = [0, 30, 70];
@@ -624,6 +660,27 @@ describe('RunningTime on a shared tick (opt-in)', () => {
     }
     // One frame per step, not one per rider.
     expect(counts.frames).toBe(10);
+  });
+
+  it('installs one timer per step however many instances share it, and none for a step nobody needs', () => {
+    const installsFor = (count: number) => {
+      const inner = createTestClock({ now: T0 });
+      let installs = 0;
+      const clock: TestClock = { ...inner, setTimeout: (fn, ms) => (installs++, inner.setTimeout(fn, ms)) };
+      const utils = render(tree(clock, true, count));
+      for (let step = 0; step < 10; step++) {
+        act(() => inner.advance(100));
+        act(() => {
+          inner.flushFrames();
+        });
+      }
+      utils.unmount();
+      expect(inner.pendingTimers()).toBe(0);
+      return installs;
+    };
+    // The one armed at mount plus one per step, the same for one rider and for three.
+    expect(installsFor(1)).toBe(11);
+    expect(installsFor(3)).toBe(11);
   });
 
   it('shows the value of the last tick instant between two steps, up to one step late', () => {

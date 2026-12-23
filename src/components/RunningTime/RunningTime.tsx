@@ -118,6 +118,14 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
     const { stale } = display;
     const decimal = align === 'decimal';
     const digitsRef = useRef<HTMLSpanElement>(null);
+    // The markup is set once per structure (decimal or not, precision). The digits after that are written by
+    // the component itself, so a render never assigns HTML again for digits it already wrote.
+    const structure = `${decimal}:${precision}:${Number.isFinite(display.seconds)}`;
+    const markupRef = useRef<{ structure: string; markup: { __html: string } } | null>(null);
+    if (markupRef.current?.structure !== structure) {
+      markupRef.current = { structure, markup: { __html: digitsHtml(display.seconds, precision, decimal) } };
+    }
+    const markup = markupRef.current.markup;
 
     // What the timers need, read at the moment they fire: a delivery changes these without tearing a timer down.
     const latest = useRef({ elapsedSeconds, receivedAt, staleAfterSeconds, precision, decimal });
@@ -242,7 +250,7 @@ export const RunningTime = forwardRef<HTMLSpanElement, RunningTimeProps>(
               .filter(Boolean)
               .join(' ')}
             data-state="known"
-            dangerouslySetInnerHTML={{ __html: digitsHtml(display.seconds, precision, decimal) }}
+            dangerouslySetInnerHTML={markup}
           />
         ) : (
           <TimeValue value={display.seconds} precision={precision} variant={stale ? 'stale' : 'running'} align={align} />
