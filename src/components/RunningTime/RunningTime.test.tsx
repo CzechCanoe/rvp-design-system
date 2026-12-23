@@ -1,10 +1,11 @@
-import { Profiler, useLayoutEffect } from 'react';
+import { Profiler, useEffect, useLayoutEffect, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { TimeValue } from '../TimeValue';
 import { RunningTime, type RunningTimeProps } from './RunningTime';
 import { RUNNING_STALE_AFTER_SECONDS, runningDisplay } from './runningDisplay';
 import { ClockProvider } from '../../clock/ClockProvider';
+import { tickInstant } from '../../clock/sharedTick';
 import { createTestClock, type TestClock } from '../../clock/testClock';
 import { spyOnRealTime } from '../../test/realTimeSpy';
 
@@ -712,6 +713,204 @@ describe('RunningTime on a shared tick (opt-in)', () => {
       inner.flushFrames();
     });
     expect(container.querySelector('.csk-time-value')!.textContent).toBe('30.1');
+  });
+});
+
+describe('RunningTime: every transition with the clock moved between the commit and the passive effect', () => {
+  interface P {
+    elapsed: number;
+    /** Receipt, ms after T0. */
+    rcv: number;
+    stale: number;
+    precision: 1 | 2;
+  }
+  interface Scenario {
+    name: string;
+    before: P;
+    beforeAt: number;
+    after: P;
+    at: number;
+    /** How far the clock moves between the commit of the change and its passive effect. */
+    gap: number;
+    via?: 'visibility';
+  }
+  const base: P = { elapsed: 46.1, rcv: 0, stale: 60, precision: 1 };
+  const scenarios: Scenario[] = [
+    { name: 'a digit change', before: base, beforeAt: 10, after: base, at: 95, gap: 10 },
+    { name: 'the stale turn', before: { ...base, stale: 3 }, beforeAt: 10, after: { ...base, stale: 3 }, at: 2_998, gap: 5 },
+    { name: 'a freeze by a shorter staleAfterSeconds', before: base, beforeAt: 10, after: { ...base, stale: 1 }, at: 995, gap: 10 },
+    {
+      name: 'an unfreeze by a new receipt',
+      before: { ...base, stale: 3 },
+      beforeAt: 4_000,
+      after: { elapsed: 20, rcv: 4_205, stale: 3, precision: 1 },
+      at: 4_300,
+      gap: 10,
+    },
+    { name: 'a change of precision', before: base, beforeAt: 2, after: { ...base, precision: 2 }, at: 7, gap: 5 },
+    {
+      name: 'a restated start',
+      before: { elapsed: 10, rcv: 0, stale: 60, precision: 1 },
+      beforeAt: 0,
+      after: { elapsed: 20.09, rcv: 10, stale: 60, precision: 1 },
+      at: 10,
+      gap: 15,
+    },
+    {
+      name: 'a receipt 2998 ms old, whose stale instant falls in the gap',
+      before: { elapsed: 10, rcv: 0, stale: 60, precision: 1 },
+      beforeAt: 0,
+      after: { elapsed: 5, rcv: 2_002, stale: 3, precision: 1 },
+      at: 5_000,
+      gap: 5,
+    },
+    { name: 'the page shown again', before: base, beforeAt: 50, after: base, at: 195, gap: 10, via: 'visibility' },
+    {
+      name: 'the page shown again with its stale instant in the gap',
+      before: { ...base, stale: 3 },
+      beforeAt: 100,
+      after: { ...base, stale: 3 },
+      at: 2_998,
+      gap: 5,
+      via: 'visibility',
+    },
+  ];
+
+  const cases = scenarios.flatMap((s) =>
+    (['mount', 'delivery'] as const)
+      .filter((variant) => !(variant === 'mount' && s.via))
+      .flatMap((variant) => [false, true].map((aligned) => ({ s, variant, aligned })))
+  );
+
+  it.each(cases)(
+    '$s.name, on $variant, shared tick $aligned',
+    ({ s, variant, aligned }) => {
+      const clock = createTestClock({ now: T0 + (variant === 'mount' ? s.at : s.beforeAt) });
+      const jump = { pending: 0 };
+      let visibility: DocumentVisibilityState = 'visible';
+      const visibilitySpy = vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+      const fire = () =>
+        act(() => {
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+
+      /** Moves the clock in its layout effect: after the running time's, before any passive effect. */
+      function JumpsClock() {
+        const [, bump] = useState(0);
+        useEffect(() => {
+          const onChange = () => bump((n) => n + 1);
+          document.addEventListener('visibilitychange', onChange);
+          return () => document.removeEventListener('visibilitychange', onChange);
+        }, []);
+        useLayoutEffect(() => {
+          if (jump.pending > 0) {
+            const by = jump.pending;
+            jump.pending = 0;
+            clock.advance(by);
+          }
+        });
+        return null;
+      }
+      const tree = (p: P) => (
+        <ClockProvider clock={clock} alignRunningTimes={aligned}>
+          <RunningTime
+            elapsedSeconds={p.elapsed}
+            receivedAt={T0 + p.rcv}
+            staleAfterSeconds={p.stale}
+            precision={p.precision}
+            showAge={false}
+          />
+          <JumpsClock />
+        </ClockProvider>
+      );
+
+      const current = s.after;
+      try {
+        let utils: ReturnType<typeof render>;
+        if (variant === 'mount') {
+          jump.pending = s.gap;
+          utils = render(tree(s.after));
+        } else if (s.via === 'visibility') {
+          utils = render(tree(s.before));
+          visibility = 'hidden';
+          fire();
+          act(() => clock.advance(s.at - s.beforeAt));
+          expect(clock.pendingTimers()).toBe(0);
+          expect(clock.pendingFrames()).toBe(0);
+          visibility = 'visible';
+          jump.pending = s.gap;
+          fire();
+        } else {
+          utils = render(tree(s.before));
+          act(() => clock.advance(s.at - s.beforeAt));
+          jump.pending = s.gap;
+          utils.rerender(tree(s.after));
+        }
+
+        const root = () => utils.container.querySelector('.csk-running-time')!;
+        /** What the viewer must see: the display rule at the clock, or at the last tick instant on the shared tick. */
+        const check = (label: string) => {
+          const step = current.precision === 1 ? 100 : 10;
+          const at = aligned ? tickInstant(clock.now(), step) : clock.now();
+          const want = runningDisplay(current.elapsed, T0 + current.rcv, at, current.stale, current.precision);
+          expect(
+            [root().querySelector('.csk-time-value')!.textContent, root().classList.contains('csk-running-time--stale')],
+            label
+          ).toEqual([want.seconds.toFixed(current.precision), want.stale]);
+        };
+
+        expect(clock.now()).toBe(T0 + s.at + s.gap);
+        // A member that was on the tick already gets its write in the frame the tick asked for, as in a browser.
+        if (aligned && variant === 'delivery') {
+          act(() => {
+            clock.flushFrames();
+          });
+        }
+        check('right after the gap');
+        for (let ms = 1; ms <= 250; ms++) {
+          act(() => clock.advance(1));
+          if (aligned) {
+            act(() => {
+              clock.flushFrames();
+            });
+          }
+          check(`${ms} ms after the gap`);
+        }
+        // At most the one timer of the digits; none once stale (the age is not shown here).
+        expect(clock.pendingTimers()).toBeLessThanOrEqual(1);
+        if (root().classList.contains('csk-running-time--stale')) {
+          expect(clock.pendingTimers()).toBe(0);
+          expect(clock.pendingFrames()).toBe(0);
+        }
+        utils.unmount();
+        expect(clock.pendingTimers()).toBe(0);
+        expect(clock.pendingFrames()).toBe(0);
+      } finally {
+        visibilitySpy.mockRestore();
+      }
+    }
+  );
+
+  it('the first instance of a clock and step shows the last tick, not the one before it', () => {
+    const clock = createTestClock({ now: T0 + 95 });
+    let jumped = false;
+    function JumpsOnce() {
+      useLayoutEffect(() => {
+        if (!jumped) {
+          jumped = true;
+          clock.advance(10);
+        }
+      });
+      return null;
+    }
+    const { container } = render(
+      <ClockProvider clock={clock} alignRunningTimes>
+        <RunningTime elapsedSeconds={46.1} receivedAt={T0} staleAfterSeconds={60} />
+        <JumpsOnce />
+      </ClockProvider>
+    );
+    // The tick at +100 ms has passed; its value is 46.2, not the 46.1 of the tick before.
+    expect(container.querySelector('.csk-time-value')!.textContent).toBe('46.2');
   });
 });
 
