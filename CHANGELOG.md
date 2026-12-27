@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.2](https://github.com/CzechCanoe/rvp-design-system/compare/v2.4.1...v2.4.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* license the design system under MIT ([#119](https://github.com/CzechCanoe/rvp-design-system/issues/119)) ([8013dae](https://github.com/CzechCanoe/rvp-design-system/commit/8013dae4b59a604b53abf1b0601dc9dd0acfd409))
+
 ## [2.4.1](https://github.com/CzechCanoe/rvp-design-system/compare/v2.4.0...v2.4.1) (2026-12-23)
 
 
