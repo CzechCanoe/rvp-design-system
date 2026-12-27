@@ -44,7 +44,7 @@
     "canoe"
   ],
   "author": "Czech Canoe",
-  "license": "AGPL-3.0",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/CzechCanoe/rvp-design-system.git"
