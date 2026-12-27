@@ -4,7 +4,7 @@
 
 Designový systém pro veřejné sekce webů ČSK: kalendář závodů, výsledky, live výsledky, registrace, profily závodníků a klubů.
 
-**GitHub:** CzechCanoe/rvp-design-system | **Licence:** AGPL-3.0
+**GitHub:** CzechCanoe/rvp-design-system | **Licence:** MIT
 
 ---
 

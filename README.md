@@ -119,4 +119,9 @@ src/
 
 ## Licence
 
-AGPL-3.0
+[MIT](./LICENSE). Verze do 2.4.1 včetně vyšly pod AGPL-3.0; od 2.4.2 platí MIT.
+
+Licence se nevztahuje na:
+
+- **logo Českého svazu kanoistů** (`src/components/CSKLogo`), které patří svazu; licence jeho užití nepovoluje,
+- **písma** v `public/fonts/`, která mají vlastní licenci SIL OFL 1.1 (texty v `public/fonts/LICENSES/`).
